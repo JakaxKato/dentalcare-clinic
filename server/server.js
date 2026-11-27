@@ -172,7 +172,7 @@ app.get("/api/health", (req, res) => {
   const dbStates = ["disconnected", "connected", "connecting", "disconnecting"];
   const dbState = mongoose.connection.readyState;
   const ok = dbState === 1;
-  res.json({
+  res.status(ok ? 200 : 503).json({
     success: ok,
     status: ok ? "ok" : "degraded",
     uptime: process.uptime(),
@@ -197,7 +197,8 @@ app.use("/api/dentist-leaves", dentistLeaveRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT || 5000);
+const HOST = process.env.HOST || '0.0.0.0';
 
 const { startReminderScheduler } = require("./utils/reminderJob");
 
@@ -206,8 +207,8 @@ let server;
 const start = async () => {
   try {
     await connectDB();
-    server = app.listen(PORT, () =>
-      console.log(`API server running on port ${PORT}`),
+    server = app.listen(PORT, HOST, () =>
+      console.log(`API server listening on ${HOST}:${PORT}`),
     );
     if (process.env.DISABLE_REMINDER !== "true") startReminderScheduler();
   } catch (err) {

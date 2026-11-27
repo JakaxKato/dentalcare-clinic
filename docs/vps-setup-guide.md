@@ -1,5 +1,7 @@
 # DentalCare — Setup Tencent Cloud VPS
 
+> Untuk VPS pengganti yang dibuat melalui Sumopod dan frontend yang sudah ada di Vercel, gunakan [panduan relaunch Sumopod](./sumopod-relaunch.md). Langkah di bawah mencatat topologi lama yang menyajikan frontend dari VPS.
+
 Panduan langkah-demi-langkah untuk deploy DentalCare di Tencent Cloud Singapore.
 Spek: Ubuntu 22.04, 2CPU/2GB RAM/30GB SSD.
 

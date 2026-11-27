@@ -26,7 +26,7 @@ const ServiceCard = ({ service }) => (
         {service.title}
       </h3>
       <p className="mt-1.5 line-clamp-2 flex-1 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-        {service.description}
+        {service.description} 
       </p>
       <div className="mt-4 flex items-center justify-between">
         <span className="text-sm font-semibold text-brand-700 dark:text-brand-400">

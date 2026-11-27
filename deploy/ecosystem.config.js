@@ -1,16 +1,17 @@
 module.exports = {
   apps: [{
     name: 'dentalcare-api',
-    cwd: './server',
+    cwd: require('node:path').resolve(__dirname, '../server'),
     script: 'server.js',
-    instances: 2,
-    exec_mode: 'cluster',
+    instances: 1,
+    exec_mode: 'fork',
     env: {
       NODE_ENV: 'production',
       APP_ENV: 'production',
       ALLOW_DEMO_ACCOUNTS: 'false',
       SEED_MODE: 'disabled',
       PORT: 5000,
+      HOST: '127.0.0.1',
     },
     log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
     error_file: '/var/log/dentalcare/pm2-error.log',

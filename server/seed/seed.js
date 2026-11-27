@@ -1,6 +1,8 @@
 require('dotenv').config();
 
 const isDemoSeed = process.env.SEED_MODE === 'demo' || process.argv.includes('--demo');
+const fresh = process.argv.includes('--fresh');
+const portfolioDatabase = 'dentalcare_portfolio';
 const deploymentEnv = process.env.APP_ENV || process.env.NODE_ENV || 'development';
 const mongoUri = process.env.MONGO_URI || '';
 
@@ -15,6 +17,10 @@ if (/(?:^|[_-])(production|prod|live|test)(?:[_-]|$|\?)/i.test(mongoUri)) {
 }
 
 const mongoose = require('mongoose');
+if (fresh) {
+  mongoose.set('autoCreate', false);
+  mongoose.set('autoIndex', false);
+}
 const connectDB = require('../config/db');
 const User = require('../models/User');
 const DentistProfile = require('../models/DentistProfile');
@@ -158,23 +164,42 @@ const articles = (authorId) => [
 ];
 
 const run = async () => {
-  await connectDB();
+  const adminPassword = fresh ? process.env.DEMO_ADMIN_PASSWORD : 'password123';
+  if (fresh && (!adminPassword || adminPassword.length < 16 || Buffer.byteLength(adminPassword) > 72)) {
+    throw new Error('Set DEMO_ADMIN_PASSWORD to a unique password with at least 16 characters and at most 72 bytes.');
+  }
 
-  console.log('Clearing existing collections...');
-  await Promise.all([
-    User.deleteMany({}),
-    DentistProfile.deleteMany({}),
-    Service.deleteMany({}),
-    Article.deleteMany({}),
-    Testimonial.deleteMany({}),
-    ClinicSettings.deleteMany({}),
-  ]);
+  const { connection } = await connectDB();
+  if (fresh) {
+    if (connection.name !== portfolioDatabase) {
+      throw new Error(`Fresh seed only supports the ${portfolioDatabase} database.`);
+    }
+    const collections = await connection.db.listCollections({}, { nameOnly: true }).toArray();
+    if (collections.length > 0) {
+      throw new Error('Fresh seed requires a new database with no collections.');
+    }
+    // Atomically claim initialization. A failed seed stays visible and cannot be retried over partial data.
+    await connection.db.collection('_portfolio_seed').insertOne({ _id: 'initial-seed' });
+  } else {
+    if (connection.name === portfolioDatabase) {
+      throw new Error('Use --fresh to initialize the portfolio database. Destructive seeding is disabled for this database.');
+    }
+    console.log('Clearing existing collections...');
+    await Promise.all([
+      User.deleteMany({}),
+      DentistProfile.deleteMany({}),
+      Service.deleteMany({}),
+      Article.deleteMany({}),
+      Testimonial.deleteMany({}),
+      ClinicSettings.deleteMany({}),
+    ]);
+  }
 
   console.log('Creating admin...');
   const admin = await User.create({
     name: 'Admin Klinik',
     email: 'admin@dentalcare.id',
-    password: 'password123',
+    password: adminPassword,
     phone: '+62 811-0000-0001',
     role: 'admin',
   });
@@ -217,7 +242,7 @@ const run = async () => {
 
   console.log('\nSeed complete!');
   console.log('Login credentials:');
-  console.log('  admin@dentalcare.id    / password123');
+  console.log(fresh ? '  admin@dentalcare.id    / password you configured' : '  admin@dentalcare.id    / password123');
   console.log('  sarah@dentalcare.id    / password123 (dentist)');
   console.log('  budi@dentalcare.id     / password123 (dentist)');
   console.log('  maya@dentalcare.id     / password123 (dentist)');

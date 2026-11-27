@@ -24,7 +24,8 @@ test.before(async () => {
   try {
     await connectTestDB();
     dbReady = true;
-  } catch {
+  } catch (err) {
+    if (process.env.CI) throw err;
     dbReady = false;
     return;
   }

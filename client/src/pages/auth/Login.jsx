@@ -91,7 +91,7 @@ const Login = () => {
         <div className="mt-6 p-3 bg-stone-50 rounded-lg text-xs text-stone-600">
           <p className="font-semibold mb-1">Akun demo untuk preview:</p>
           <ul className="space-y-0.5">
-            <li>admin@dentalcare.id / password123 (Admin)</li>
+            {import.meta.env.DEV && <li>admin@dentalcare.id / password123 (Admin)</li>}
             <li>sarah@dentalcare.id / password123 (Dokter)</li>
             <li>patient@dentalcare.id / password123 (Pasien)</li>
           </ul>

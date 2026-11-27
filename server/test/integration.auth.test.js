@@ -14,7 +14,8 @@ test.before(async () => {
   try {
     await connectTestDB();
     dbReady = true;
-  } catch {
+  } catch (err) {
+    if (process.env.CI) throw err;
     dbReady = false;
     return;
   }
@@ -80,7 +81,8 @@ test('login returns the user and a cookie', async (t) => {
   assert.match(res.headers.get('set-cookie') || '', /dc_access=/);
 });
 
-test('me requires authentication', async () => {
+test('me requires authentication', async (t) => {
+  if (skipIfNoDb(t)) return;
   const res = await fetch(`${baseUrl}/api/auth/me`);
   assert.equal(res.status, 401);
 });

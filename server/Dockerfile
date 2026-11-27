@@ -1,5 +1,5 @@
 # ---------- Build stage ----------
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 
 # Install only production-deterministic deps first for cache reuse
@@ -10,7 +10,7 @@ RUN npm ci --omit=dev
 COPY . .
 
 # ---------- Runtime stage ----------
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 
 # Non-root user for hardening
