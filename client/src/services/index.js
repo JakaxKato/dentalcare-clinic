@@ -32,6 +32,14 @@ export const serviceService = {
   remove: (id) => api.delete(`/services/${id}`).then((r) => r.data),
 };
 
+const fetchMyAppointmentPage = (params = {}) =>
+  api.get("/appointments/my-appointments", { params }).then(({ data }) => {
+    if (!Array.isArray(data?.data)) {
+      throw new Error("Respons riwayat appointment tidak valid.");
+    }
+    return data;
+  });
+
 export const appointmentService = {
   create: (data) => api.post("/appointments", data).then((r) => r.data.data),
   availability: (params) =>
@@ -40,7 +48,8 @@ export const appointmentService = {
     api.get(`/appointments/${id}/reschedule-availability`, { params: { date } }).then((r) => r.data.data),
   list: (params = {}) =>
     api.get("/appointments", { params }).then((r) => r.data.data),
-  mine: (params = {}) => api.get("/appointments/my-appointments", { params }).then((r) => r.data),
+  mine: () => fetchMyAppointmentPage().then((page) => page.data),
+  minePaged: fetchMyAppointmentPage,
   get: (id) => api.get(`/appointments/${id}`).then((r) => r.data.data),
   updateStatus: (id, data) =>
     api.put(`/appointments/${id}/status`, data).then((r) => r.data.data),

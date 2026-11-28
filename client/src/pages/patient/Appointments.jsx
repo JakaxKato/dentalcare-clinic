@@ -37,7 +37,7 @@ const PatientAppointments = () => {
     let active = true;
     setLoading(true);
     setError('');
-    appointmentService.mine({ page, status: filter === 'all' ? undefined : filter })
+    appointmentService.minePaged({ page, status: filter === 'all' ? undefined : filter })
       .then((next) => {
         if (!active) return;
         const lastPage = Math.max(1, next.totalPages);
