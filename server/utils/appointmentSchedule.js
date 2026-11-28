@@ -1,6 +1,13 @@
 const DAY_CODES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DEFAULT_WORKING_HOURS = { start: '09:00', end: '17:00' };
 const DEFAULT_AVAILABLE_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const CLINIC_TIME_ZONE = 'Asia/Jakarta';
+const clinicClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CLINIC_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 
 const toMinutes = (time) => {
   if (typeof time !== 'string' || !/^\d{2}:\d{2}$/.test(time)) return NaN;
@@ -28,14 +35,16 @@ const toDateKey = (input) => {
 const dateRangeUtc = (input) => {
   const key = toDateKey(input);
   if (!key) return null;
+  const start = new Date(`${key}T00:00:00.000Z`);
+  if (Number.isNaN(start.getTime()) || start.toISOString().slice(0, 10) !== key) return null;
   return {
     key,
-    start: new Date(`${key}T00:00:00.000Z`),
+    start,
     end: new Date(`${key}T23:59:59.999Z`),
   };
 };
 
-const getDateKeyInTimeZone = (date = new Date(), timeZone = 'Asia/Jakarta') => {
+const getDateKeyInTimeZone = (date = new Date(), timeZone = CLINIC_TIME_ZONE) => {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -46,20 +55,23 @@ const getDateKeyInTimeZone = (date = new Date(), timeZone = 'Asia/Jakarta') => {
   return `${values.year}-${values.month}-${values.day}`;
 };
 
+const getFirstBookableMinute = (dateKey, now = new Date()) =>
+  dateKey === getDateKeyInTimeZone(now) ? toMinutes(clinicClock.format(now)) + 1 : 0;
+
 const getDayCode = (input) => {
   const key = toDateKey(input);
   if (!key) return '';
   return DAY_CODES[new Date(`${key}T00:00:00.000Z`).getUTCDay()];
 };
 
-const getSchedule = (profile = {}) => ({
+const getSchedule = (profile) => ({
   availableDays:
-    Array.isArray(profile.availableDays) && profile.availableDays.length
+    Array.isArray(profile?.availableDays) && profile.availableDays.length
       ? profile.availableDays
       : DEFAULT_AVAILABLE_DAYS,
   workingHours: {
-    start: profile.workingHours?.start || DEFAULT_WORKING_HOURS.start,
-    end: profile.workingHours?.end || DEFAULT_WORKING_HOURS.end,
+    start: profile?.workingHours?.start || DEFAULT_WORKING_HOURS.start,
+    end: profile?.workingHours?.end || DEFAULT_WORKING_HOURS.end,
   },
 });
 
@@ -89,12 +101,18 @@ const intervalsOverlap = (startA, durationA, startB, durationB) => {
   return a < b + Number(durationB || 30) && b < a + Number(durationA || 30);
 };
 
+const getAppointmentDuration = ({ durationMinutes, serviceId, duration }) => {
+  const value = Number(durationMinutes ?? serviceId?.duration ?? duration);
+  return Number.isFinite(value) && value > 0 ? Math.min(1440, Math.ceil(value)) : 30;
+};
+
 const buildAvailableSlots = ({
   profile,
   date,
   duration = 30,
   appointments = [],
   step = 30,
+  earliestMinute = 0,
 }) => {
   if (!isWorkingDay(profile, date)) return [];
   const { workingHours } = getSchedule(profile);
@@ -104,13 +122,14 @@ const buildAvailableSlots = ({
 
   const slots = [];
   for (let cursor = start; cursor + duration <= end; cursor += step) {
+    if (cursor < earliestMinute) continue;
     const time = toTime(cursor);
     const occupied = appointments.some((appt) =>
       intervalsOverlap(
         time,
         duration,
         appt.appointmentTime,
-        appt.serviceId?.duration || appt.duration || 30
+        getAppointmentDuration(appt)
       )
     );
     if (!occupied) slots.push(time);
@@ -125,10 +144,12 @@ module.exports = {
   toDateKey,
   dateRangeUtc,
   getDateKeyInTimeZone,
+  getFirstBookableMinute,
   getDayCode,
   getSchedule,
   isWorkingDay,
   isWithinWorkingHours,
   intervalsOverlap,
+  getAppointmentDuration,
   buildAvailableSlots,
 };

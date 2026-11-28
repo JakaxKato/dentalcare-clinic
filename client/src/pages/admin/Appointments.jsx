@@ -12,7 +12,7 @@ import Modal from '../../components/common/Modal';
 import { Input } from '../../components/common/Input';
 import { appointmentService } from '../../services';
 import { useToast } from '../../context/ToastContext';
-import { formatDateTime, formatDate } from '../../utils/format';
+import { formatDateTime, formatDate, getClinicDateKey } from '../../utils/format';
 import { extractMessage } from '../../services/api';
 
 const AdminAppointments = () => {
@@ -27,6 +27,8 @@ const AdminAppointments = () => {
   const [rescheduleSlots, setRescheduleSlots] = useState([]);
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
   const [rescheduleError, setRescheduleError] = useState('');
+  const [rescheduleSaving, setRescheduleSaving] = useState(false);
+  const [rescheduleRevision, setRescheduleRevision] = useState(0);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -46,20 +48,23 @@ const AdminAppointments = () => {
     if (!reschedule.open || !reschedule.data || !reschedule.date) {
       setRescheduleSlots([]);
       setRescheduleError('');
+      setRescheduleLoading(false);
       return;
     }
     let current = true;
+    setRescheduleSlots([]);
     setRescheduleLoading(true);
     setRescheduleError('');
     appointmentService
-      .availability({
-        dentistId: reschedule.data.dentistId?._id,
-        serviceId: reschedule.data.serviceId?._id,
-        date: reschedule.date,
-        excludeAppointmentId: reschedule.data._id,
-      })
+      .rescheduleAvailability(reschedule.data._id, reschedule.date)
       .then((result) => {
-        if (current) setRescheduleSlots(result.slots);
+        if (!current) return;
+        setRescheduleSlots(result.slots);
+        if (result.leaveBlock) {
+          setRescheduleError('Dokter sedang tidak praktik. Pilih tanggal lain.');
+        } else if (!result.slots.length) {
+          setRescheduleError('Tidak ada jam tersedia. Pilih tanggal lain.');
+        }
       })
       .catch((err) => {
         if (current) setRescheduleError(extractMessage(err, 'Gagal memuat slot'));
@@ -70,13 +75,13 @@ const AdminAppointments = () => {
     return () => {
       current = false;
     };
-  }, [reschedule.open, reschedule.data, reschedule.date]);
+  }, [reschedule.open, reschedule.data, reschedule.date, rescheduleRevision]);
 
   const calendarEvents = useMemo(
     () =>
       appts.map((appointment) => {
         const dateKey = String(appointment.appointmentDate).slice(0, 10);
-        const duration = appointment.serviceId?.duration || 30;
+        const duration = appointment.durationMinutes ?? appointment.serviceId?.duration ?? 30;
         const [hour, minute] = appointment.appointmentTime.split(':').map(Number);
         const endMinutes = hour * 60 + minute + duration;
         const end = `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(
@@ -105,11 +110,13 @@ const AdminAppointments = () => {
   );
 
   const openReschedule = (appointment) => {
+    const currentDate = String(appointment.appointmentDate).slice(0, 10);
+    const today = getClinicDateKey();
     setReschedule({
       open: true,
       data: appointment,
-      date: String(appointment.appointmentDate).slice(0, 10),
-      time: appointment.appointmentTime,
+      date: currentDate < today ? today : currentDate,
+      time: '',
     });
   };
 
@@ -135,10 +142,8 @@ const AdminAppointments = () => {
   };
 
   const submitReschedule = async () => {
-    if (!reschedule.date || !reschedule.time) {
-      toast.error('Pilih tanggal dan jam baru');
-      return;
-    }
+    if (rescheduleSaving || rescheduleLoading || !rescheduleSlots.includes(reschedule.time)) return;
+    setRescheduleSaving(true);
     try {
       await appointmentService.reschedule(reschedule.data._id, {
         appointmentDate: reschedule.date,
@@ -148,8 +153,18 @@ const AdminAppointments = () => {
       setReschedule({ open: false, data: null, date: '', time: '' });
       load();
     } catch (err) {
+      if ([400, 409].includes(err.response?.status)) {
+        setReschedule((current) => ({ ...current, time: '' }));
+        setRescheduleRevision((revision) => revision + 1);
+      }
       toast.error(extractMessage(err));
+    } finally {
+      setRescheduleSaving(false);
     }
+  };
+
+  const closeReschedule = () => {
+    if (!rescheduleSaving) setReschedule({ open: false, data: null, date: '', time: '' });
   };
 
   const exportCSV = () => {
@@ -294,7 +309,7 @@ const AdminAppointments = () => {
 
       <Modal
         open={reschedule.open}
-        onClose={() => setReschedule({ open: false, data: null, date: '', time: '' })}
+        onClose={closeReschedule}
         title="Reschedule Appointment"
       >
         <div className="space-y-3">
@@ -302,8 +317,9 @@ const AdminAppointments = () => {
             label="Tanggal Baru"
             type="date"
             value={reschedule.date}
-            onChange={(e) => setReschedule({ ...reschedule, date: e.target.value })}
-            min={new Date().toISOString().split('T')[0]}
+            onChange={(e) => setReschedule({ ...reschedule, date: e.target.value, time: '' })}
+            min={getClinicDateKey()}
+            disabled={rescheduleSaving}
           />
           <label className="block">
             <span className="label">Jam Baru</span>
@@ -311,7 +327,7 @@ const AdminAppointments = () => {
               className={`input ${rescheduleError ? 'border-rose-400' : ''}`}
               value={reschedule.time}
               onChange={(e) => setReschedule({ ...reschedule, time: e.target.value })}
-              disabled={rescheduleLoading || !reschedule.date}
+              disabled={rescheduleSaving || rescheduleLoading || rescheduleSlots.length === 0}
             >
               <option value="">
                 {rescheduleLoading ? 'Memuat slot...' : 'Pilih jam'}
@@ -323,8 +339,14 @@ const AdminAppointments = () => {
             {rescheduleError && <p className="text-xs text-rose-600 mt-1">{rescheduleError}</p>}
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setReschedule({ open: false, data: null, date: '', time: '' })} className="btn-ghost">Batal</button>
-            <button onClick={submitReschedule} className="btn-primary">Simpan</button>
+            <button onClick={closeReschedule} disabled={rescheduleSaving} className="btn-ghost">Batal</button>
+            <button
+              onClick={submitReschedule}
+              className="btn-primary"
+              disabled={rescheduleSaving || rescheduleLoading || !rescheduleSlots.includes(reschedule.time)}
+            >
+              {rescheduleSaving ? 'Menyimpan…' : 'Simpan'}
+            </button>
           </div>
         </div>
       </Modal>

@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     REST API untuk DentalCare Clinic Management System.
-    Semua endpoint privat membutuhkan header `Authorization: Bearer <JWT>`.
+    Endpoint privat memakai cookie autentikasi `dc_access` atau header `Authorization: Bearer <JWT>`.
   contact:
     name: DentalCare Support
     email: support@dentalcare.id
@@ -30,6 +30,10 @@ tags:
 
 components:
   securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: dc_access
     bearerAuth:
       type: http
       scheme: bearer
@@ -73,10 +77,12 @@ components:
       type: object
       properties:
         _id: { type: string }
-        patient: { type: string }
-        dentist: { type: string }
-        service: { type: string }
-        date: { type: string, format: date-time }
+        patientId: { type: string }
+        dentistId: { type: string }
+        serviceId: { type: string }
+        appointmentDate: { type: string, format: date-time }
+        appointmentTime: { type: string, example: '10:30' }
+        durationMinutes: { type: integer, description: Durasi ketika kunjungan dijadwalkan }
         status: { type: string, enum: [pending, confirmed, completed, cancelled] }
         notes: { type: string }
         odontogram:
@@ -160,6 +166,7 @@ components:
               close: { type: string }
 
 security:
+  - cookieAuth: []
   - bearerAuth: []
 
 paths:
@@ -253,25 +260,21 @@ paths:
       responses:
         '200': { description: OK (selalu success demi keamanan) }
 
-  /api/auth/reset-password/{token}:
+  /api/auth/reset-password:
     post:
       tags: [Auth]
       summary: Reset password dengan token
       security: []
-      parameters:
-        - in: path
-          name: token
-          required: true
-          schema: { type: string }
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [password]
+              required: [token, password]
               properties:
-                password: { type: string, minLength: 6 }
+                token: { type: string, minLength: 64, maxLength: 64 }
+                password: { type: string, minLength: 8 }
       responses:
         '200': { description: OK }
         '400': { description: Token invalid/expired }
@@ -327,16 +330,38 @@ paths:
     post:
       tags: [Appointments]
       summary: Buat appointment baru
+      description: Pasien memesan untuk akunnya sendiri. Admin mengisi patientId.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Appointment' }
+            schema:
+              type: object
+              required: [dentistId, serviceId, appointmentDate, appointmentTime]
+              properties:
+                dentistId: { type: string }
+                serviceId: { type: string }
+                patientId: { type: string }
+                appointmentDate: { type: string, format: date }
+                appointmentTime: { type: string, example: '10:30' }
+                complaint: { type: string }
       responses:
         '201':
-          description: Created
-          content:
-            application/json: { schema: { $ref: '#/components/schemas/Appointment' } }
+          description: Appointment tersimpan
+        '400': { description: Tanggal atau jam di luar jadwal yang diizinkan }
+        '409': { description: Jadwal bertumpuk atau dokter tidak praktik }
+
+  /api/appointments/availability:
+    get:
+      tags: [Appointments]
+      summary: Lihat slot yang tersedia
+      security: []
+      parameters:
+        - { in: query, name: dentistId, required: true, schema: { type: string } }
+        - { in: query, name: serviceId, required: true, schema: { type: string } }
+        - { in: query, name: date, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Slot dan status ketersediaan dokter }
 
   /api/appointments/{id}:
     get:
@@ -348,6 +373,7 @@ paths:
           required: true
           schema: { type: string }
       responses: { '200': { description: OK } }
+  /api/appointments/{id}/status:
     put:
       tags: [Appointments]
       summary: Update status / catatan
@@ -361,7 +387,43 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/Appointment' }
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: Status berubah }
+        '409': { description: Status sudah diubah oleh permintaan lain }
+
+  /api/appointments/{id}/reschedule-availability:
+    get:
+      tags: [Appointments]
+      summary: Lihat slot pengganti sesuai durasi kunjungan
+      description: Admin atau dokter yang menangani kunjungan.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: query, name: date, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Slot pengganti tersedia }
+        '403': { description: Pengguna tidak memiliki akses pada jadwal kunjungan ini }
+
+  /api/appointments/{id}/reschedule:
+    put:
+      tags: [Appointments]
+      summary: Ubah jadwal appointment
+      description: Admin atau dokter yang menangani kunjungan dapat memindahkan appointment berstatus pending atau confirmed.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentDate, appointmentTime]
+              properties:
+                appointmentDate: { type: string, format: date }
+                appointmentTime: { type: string, example: '10:30' }
+      responses:
+        '200': { description: Jadwal tersimpan }
+        '403': { description: Pengguna tidak memiliki akses pada jadwal kunjungan ini }
+        '409': { description: Slot tidak tersedia atau jadwal diubah oleh permintaan lain }
 
   /api/appointments/{id}/odontogram:
     put:
@@ -397,7 +459,32 @@ paths:
     post:
       tags: [Invoices]
       summary: Buat invoice (admin/dokter)
-      responses: { '201': { description: Created } }
+      responses:
+        '201': { description: Invoice tersimpan }
+        '409': { description: Invoice untuk kunjungan tersebut sudah ada }
+
+  /api/invoices/{id}/payment:
+    put:
+      tags: [Invoices]
+      summary: Simpan pembayaran invoice (admin)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amountPaid: { type: number, minimum: 0 }
+                paymentMethod: { type: string }
+                expectedDownPaymentRevision:
+                  type: integer
+                  nullable: true
+                  description: Revisi DP saat invoice terakhir dimuat
+      responses:
+        '200': { description: Pembayaran tersimpan }
+        '409': { description: Data tagihan sudah berubah dan perlu dimuat ulang }
 
   /api/invoices/{id}/pdf:
     get:
@@ -415,19 +502,12 @@ paths:
             application/pdf:
               schema: { type: string, format: binary }
 
-  /api/payments/dp:
+  /api/payments/appointment/{id}/dp:
     post:
       tags: [Payments]
       summary: Buat transaksi DP via Midtrans Snap
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [invoiceId]
-              properties:
-                invoiceId: { type: string }
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
       responses:
         '200':
           description: Snap token + redirect URL
@@ -444,7 +524,11 @@ paths:
       tags: [Payments]
       summary: Webhook notifikasi Midtrans
       security: []
-      responses: { '200': { description: OK } }
+      description: Server memverifikasi tanda tangan lalu membaca status terkini dari Midtrans.
+      responses:
+        '200': { description: Notifikasi diterima dan tagihan disinkronkan jika ada }
+        '401': { description: Tanda tangan tidak valid }
+        '503': { description: Status atau tagihan belum bisa diverifikasi. Midtrans dapat mencoba ulang. }
 
   /api/articles:
     get:
@@ -458,7 +542,47 @@ paths:
       tags: [Testimonials]
       summary: Daftar testimoni (publik)
       security: []
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: Testimoni disetujui dan status verifiedVisit tanpa ID pasien atau kunjungan }
+    post:
+      tags: [Testimonials]
+      summary: Tulis testimoni untuk kunjungan sendiri yang sudah selesai
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId, rating, message]
+              properties:
+                appointmentId: { type: string }
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                message: { type: string, maxLength: 500 }
+      responses:
+        '201': { description: Menunggu moderasi admin }
+        '404': { description: Kunjungan selesai milik pasien tidak ditemukan }
+        '409': { description: Kunjungan ini sudah memiliki testimoni }
+
+  /api/testimonials/eligible-appointments:
+    get:
+      tags: [Testimonials]
+      summary: Kunjungan yang bisa diberi testimoni oleh pasien
+      parameters:
+        - { in: query, name: appointmentId, schema: { type: string } }
+      responses:
+        '200': { description: Maksimal 50 kunjungan selesai yang belum diberi testimoni }
+
+  /api/testimonials/admin:
+    get:
+      tags: [Testimonials]
+      summary: Daftar untuk moderasi testimoni oleh admin
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [pending, approved] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Testimoni beserta informasi halaman }
+        '403': { description: Hanya admin }
 
   /api/upload:
     post:

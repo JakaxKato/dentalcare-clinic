@@ -9,23 +9,52 @@ import DpButton from '../../components/payment/DpButton';
 import { appointmentService } from '../../services';
 import { useToast } from '../../context/ToastContext';
 import { formatDateTime } from '../../utils/format';
+import { getAppointmentCalendarLink } from '../../utils/appointmentCalendar';
 import { extractMessage } from '../../services/api';
+
+const STATUS_LABELS = {
+  all: 'Semua',
+  pending: 'Menunggu',
+  confirmed: 'Dikonfirmasi',
+  completed: 'Selesai',
+  cancelled: 'Dibatalkan',
+};
 
 const PatientAppointments = () => {
   const toast = useToast();
-  const [appts, setAppts] = useState([]);
+  const [result, setResult] = useState({ data: [], count: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState(null);
+  const calendarLink = getAppointmentCalendarLink(selected);
 
-  const load = () => {
+  const load = () => setRevision((current) => current + 1);
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
-    appointmentService.mine().then(setAppts).finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, []);
-
-  const filtered = filter === 'all' ? appts : appts.filter((a) => a.status === filter);
+    setError('');
+    appointmentService.mine({ page, status: filter === 'all' ? undefined : filter })
+      .then((next) => {
+        if (!active) return;
+        const lastPage = Math.max(1, next.totalPages);
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setResult(next);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(extractMessage(err, 'Gagal memuat riwayat appointment'));
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, [filter, page, revision]);
 
   const cancel = async (id) => {
     if (!window.confirm('Yakin ingin membatalkan appointment ini?')) return;
@@ -38,8 +67,6 @@ const PatientAppointments = () => {
     }
   };
 
-  if (loading) return <Loader />;
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -50,24 +77,32 @@ const PatientAppointments = () => {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {['all', 'pending', 'confirmed', 'completed', 'cancelled'].map((s) => (
+        {Object.entries(STATUS_LABELS).map(([status, label]) => (
           <button
-            key={s}
-            onClick={() => setFilter(s)}
+            key={status}
+            aria-pressed={filter === status}
+            onClick={() => { setFilter(status); setPage(1); }}
             className={`px-3 py-1.5 rounded-full text-sm font-medium ${
-              filter === s ? 'bg-brand-600 text-white' : 'bg-white text-stone-700 border border-stone-200'
+              filter === status ? 'bg-brand-600 text-white' : 'bg-white text-stone-700 border border-stone-200'
             }`}
           >
-            {s === 'all' ? 'Semua' : s}
+            {label}
           </button>
         ))}
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <Loader />
+      ) : error ? (
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-4" role="alert">
+          <p className="text-sm">{error}</p>
+          <button onClick={load} className="btn-secondary text-sm">Coba lagi</button>
+        </div>
+      ) : result.data.length === 0 ? (
         <EmptyState icon={CalendarDays} title="Tidak ada appointment" description="Coba filter lain atau buat booking baru." />
       ) : (
         <div className="card divide-y divide-stone-100">
-          {filtered.map((a) => (
+          {result.data.map((a) => (
             <div key={a._id} className="p-4 flex flex-wrap items-center gap-4 justify-between">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{a.serviceId?.title || '-'}</p>
@@ -86,12 +121,28 @@ const PatientAppointments = () => {
                   <button onClick={() => cancel(a._id)} className="btn-danger text-xs">Batalkan</button>
                 )}
                 {a.status === 'completed' && (
-                  <Link to="/patient/testimonials" className="btn-primary text-xs">Beri Testimoni</Link>
+                  <Link to={`/patient/testimonials?appointmentId=${a._id}`} className="btn-primary text-xs">Beri Testimoni</Link>
                 )}
               </div>
             </div>
           ))}
         </div>
+      )}
+
+      {!loading && !error && result.totalPages > 1 && (
+        <nav aria-label="Halaman riwayat appointment" className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-stone-500" aria-live="polite">
+            Halaman {page} dari {result.totalPages} · {result.count} appointment
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary text-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              Sebelumnya
+            </button>
+            <button type="button" className="btn-secondary text-sm" disabled={page >= result.totalPages} onClick={() => setPage(page + 1)}>
+              Berikutnya
+            </button>
+          </div>
+        </nav>
       )}
 
       <Modal open={!!selected} onClose={() => setSelected(null)} title="Detail Appointment" size="lg">
@@ -110,6 +161,11 @@ const PatientAppointments = () => {
             {selected.diagnosis && <Info label="Diagnosis" value={selected.diagnosis} />}
             {selected.treatmentNotes && <Info label="Catatan Tindakan" value={selected.treatmentNotes} />}
             {selected.recommendation && <Info label="Rekomendasi" value={selected.recommendation} />}
+            {calendarLink && (
+              <a href={calendarLink} download="dentalcare-appointment.ics" className="btn-secondary inline-flex items-center gap-2">
+                <CalendarDays className="h-4 w-4" /> Tambah ke Kalender
+              </a>
+            )}
           </div>
         )}
       </Modal>

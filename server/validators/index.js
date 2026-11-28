@@ -1,4 +1,5 @@
 const ApiError = require('../utils/ApiError');
+const { isObjectIdOrHexString } = require('mongoose');
 
 const isEmail = (s) => typeof s === 'string' && /^\S+@\S+\.\S+$/.test(s);
 const isNonEmpty = (s) => typeof s === 'string' && s.trim().length > 0;
@@ -50,12 +51,10 @@ const validateArticle = (req, _res, next) => {
 };
 
 const validateTestimonial = (req, _res, next) => {
-  const { patientName, rating, message } = req.body;
-  // patientName only required when not authenticated (auth path auto-fills from user)
-  if (!req.user && !isNonEmpty(patientName)) {
-    throw new ApiError(400, 'patientName is required');
-  }
+  const { appointmentId, rating, message } = req.body;
+  if (!isObjectIdOrHexString(appointmentId)) throw new ApiError(400, 'Pilih kunjungan yang valid');
   if (!isNonEmpty(message)) throw new ApiError(400, 'message is required');
+  if (message.trim().length > 500) throw new ApiError(400, 'Pesan testimoni maksimal 500 karakter');
   const r = Number(rating);
   if (!Number.isInteger(r) || r < 1 || r > 5) throw new ApiError(400, 'rating must be an integer 1-5');
   next();

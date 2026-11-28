@@ -8,7 +8,7 @@ export const authService = {
   forgotPassword: (email) =>
     api.post("/auth/forgot-password", { email }).then((r) => r.data),
   resetPassword: (token, password) =>
-    api.post(`/auth/reset-password/${token}`, { password }).then((r) => r.data),
+    api.post("/auth/reset-password", { token, password }).then((r) => r.data),
 };
 
 export const dentistService = {
@@ -36,9 +36,11 @@ export const appointmentService = {
   create: (data) => api.post("/appointments", data).then((r) => r.data.data),
   availability: (params) =>
     api.get("/appointments/availability", { params }).then((r) => r.data.data),
+  rescheduleAvailability: (id, date) =>
+    api.get(`/appointments/${id}/reschedule-availability`, { params: { date } }).then((r) => r.data.data),
   list: (params = {}) =>
     api.get("/appointments", { params }).then((r) => r.data.data),
-  mine: () => api.get("/appointments/my-appointments").then((r) => r.data.data),
+  mine: (params = {}) => api.get("/appointments/my-appointments", { params }).then((r) => r.data),
   get: (id) => api.get(`/appointments/${id}`).then((r) => r.data.data),
   updateStatus: (id, data) =>
     api.put(`/appointments/${id}/status`, data).then((r) => r.data.data),
@@ -62,7 +64,11 @@ export const articleService = {
 export const testimonialService = {
   list: (params = {}) =>
     api.get("/testimonials", { params }).then((r) => r.data.data),
+  listForModeration: (params = {}) =>
+    api.get("/testimonials/admin", { params }).then((r) => r.data),
   mine: () => api.get("/testimonials/my-testimonials").then((r) => r.data.data),
+  eligibleAppointments: (params = {}) =>
+    api.get("/testimonials/eligible-appointments", { params }).then((r) => r.data.data),
   create: (data) => api.post("/testimonials", data).then((r) => r.data.data),
   approve: (id, isApproved = true) =>
     api

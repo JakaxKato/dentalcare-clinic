@@ -27,3 +27,15 @@ export const formatDateTime = (d, time) => {
   const datePart = formatDate(d, { dateStyle: 'long' });
   return time ? `${datePart}, ${time}` : datePart;
 };
+
+const clinicDateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export const getClinicDateKey = (date = new Date()) => {
+  const parts = Object.fromEntries(clinicDateFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};

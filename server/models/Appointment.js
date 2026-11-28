@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const APPOINTMENT_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
+const BOOKING_STATUSES = ['pending', 'confirmed'];
 
 // FDI World Dental notation: adult teeth 11-18, 21-28, 31-38, 41-48
 const TOOTH_CONDITIONS = [
@@ -39,6 +40,9 @@ const appointmentSchema = new mongoose.Schema(
     serviceId: { type: mongoose.Schema.Types.ObjectId, ref: 'Service', required: true },
     appointmentDate: { type: Date, required: true, index: true },
     appointmentTime: { type: String, required: true, match: /^\d{2}:\d{2}$/ },
+    durationMinutes: { type: Number, min: 1, max: 1440, validate: Number.isInteger },
+    reservationDay: { type: String, select: false },
+    reservedMinutes: { type: [Number], default: undefined, select: false },
     status: { type: String, enum: APPOINTMENT_STATUSES, default: 'pending', index: true },
     complaint: { type: String, default: '', trim: true },
     diagnosis: { type: String, default: '', trim: true },
@@ -73,16 +77,41 @@ const appointmentSchema = new mongoose.Schema(
       paidAt: { type: Date, default: null },
       refundedAmount: { type: Number, default: 0, min: 0 },
       snapToken: { type: String, default: '' },
+      revision: { type: Number, min: 0 },
     },
   },
   { timestamps: true }
 );
 
 appointmentSchema.index({ dentistId: 1, appointmentDate: 1, appointmentTime: 1 });
+// A multikey index checks every minute in the half-open visit interval.
+appointmentSchema.index(
+  { dentistId: 1, reservationDay: 1, reservedMinutes: 1 },
+  {
+    name: 'unique_active_dentist_minutes',
+    unique: true,
+    partialFilterExpression: {
+      reservedMinutes: { $exists: true },
+      status: { $in: BOOKING_STATUSES },
+    },
+  }
+);
 appointmentSchema.index({ patientId: 1, status: 1 });
 appointmentSchema.index({ status: 1, appointmentDate: 1 });
 appointmentSchema.index({ appointmentDate: 1, status: 1, reminderSentAt: 1 });
+appointmentSchema.index(
+  { 'downPayment.orderId': 1 },
+  { partialFilterExpression: { 'downPayment.orderId': { $gt: '' } } }
+);
+
+appointmentSchema.set('toJSON', {
+  transform: (_doc, data) => {
+    delete data.reservationDay;
+    delete data.reservedMinutes;
+  },
+});
 
 module.exports = mongoose.model('Appointment', appointmentSchema);
 module.exports.APPOINTMENT_STATUSES = APPOINTMENT_STATUSES;
+module.exports.BOOKING_STATUSES = BOOKING_STATUSES;
 module.exports.TOOTH_CONDITIONS = TOOTH_CONDITIONS;

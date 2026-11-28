@@ -93,7 +93,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
   await user.save();
 
   const clientBase = (process.env.CLIENT_URL || '').split(',')[0].trim() || 'http://localhost:5173';
-  const resetUrl = `${clientBase}/reset-password/${rawToken}`;
+  const resetUrl = `${clientBase.replace(/\/+$/, '')}/reset-password#${rawToken}`;
 
   await sendMail({
     to: user.email,
@@ -108,26 +108,38 @@ const forgotPassword = asyncHandler(async (req, res) => {
 });
 
 // @desc    Reset password with token
-// @route   POST /api/auth/reset-password/:token
+// @route   POST /api/auth/reset-password
 const resetPassword = asyncHandler(async (req, res) => {
-  const { token } = req.params;
-  const { password } = req.body;
+  const token = req.params.token || req.body?.token;
+  const password = req.body?.password;
 
-  if (!password || password.length < 8) {
+  if (typeof password !== 'string' || password.length < 8) {
     throw new ApiError(400, 'Password must be at least 8 characters');
   }
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+    throw new ApiError(400, 'Invalid or expired reset token');
+  }
 
-  const user = await User.findOne({
+  const tokenFilter = {
     resetPasswordTokenHash: hashToken(token),
     resetPasswordExpires: { $gt: new Date() },
-  }).select('+password +resetPasswordTokenHash +resetPasswordExpires');
+    isActive: true,
+  };
+  const user = await User.findOne(tokenFilter).select('+password +resetPasswordTokenHash +resetPasswordExpires');
 
   if (!user) throw new ApiError(400, 'Invalid or expired reset token');
 
+  // Require the same unconsumed token on save while keeping User's password hashing hook.
+  user.$where = tokenFilter;
   user.password = password;
   user.resetPasswordTokenHash = undefined;
   user.resetPasswordExpires = undefined;
-  await user.save();
+  try {
+    await user.save();
+  } catch (err) {
+    if (err.name === 'DocumentNotFoundError') throw new ApiError(400, 'Invalid or expired reset token');
+    throw err;
+  }
 
   res.json({ success: true, message: 'Password has been reset. You can now log in.' });
 });

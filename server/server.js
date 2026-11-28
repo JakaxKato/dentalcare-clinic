@@ -12,6 +12,11 @@ const mongoose = require("mongoose");
 
 const { validateEnv, getCorsOrigins } = require("./config/env");
 const connectDB = require("./config/db");
+const Appointment = require("./models/Appointment");
+const Testimonial = require("./models/Testimonial");
+const Invoice = require("./models/Invoice");
+const { protect } = require("./middleware/auth");
+const { migrateLegacyBookings } = require("./utils/bookingReservations");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 validateEnv();
@@ -68,7 +73,11 @@ app.use((req, res, next) => {
   return res.status(403).json({ success: false, message: 'Origin is not allowed' });
 });
 app.use(mongoSanitize({ replaceWith: "_" }));
-if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
+if (process.env.NODE_ENV !== "test") {
+  app.use(morgan("dev", {
+    skip: (req) => /^\/api\/auth\/reset-password\//i.test(req.path),
+  }));
+}
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -108,38 +117,23 @@ app.use("/api/auth/reset-password", authLimiter);
 // contain patient-adjacent data, so they must not be publicly reachable. We
 // serve them behind authentication and sanitize the path to prevent traversal.
 const uploadsDir = path.join(__dirname, "uploads");
-const verifyToken = (req) => {
-  const token =
-    (req.cookies && req.cookies.dc_access) ||
-    (req.headers.authorization && req.headers.authorization.split(" ")[1]);
-  if (!token) return false;
-  try {
-    require("jsonwebtoken").verify(token, process.env.JWT_SECRET, {
-      algorithms: ["HS256"],
-      issuer: process.env.JWT_ISSUER || "dentalcare",
-    });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 app.use(
   "/uploads",
+  protect,
   (req, res, next) => {
-    if (!verifyToken(req)) {
-      return res.status(401).json({ success: false, message: "Not authorized" });
-    }
     const relPath = (req.path || "").replace(/^\/+/, "");
     const filePath = path.join(uploadsDir, relPath);
     // Resolve and reject any traversal outside the uploads directory.
     if (!filePath.startsWith(uploadsDir + path.sep)) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
-    res.sendFile(filePath, (err) => {
-      if (err && (err.code === "ENOENT" || err.code === "EISDIR")) {
+    res.sendFile(filePath, { cacheControl: false }, (err) => {
+      if (!err) return;
+      if (err.code === "ENOENT" || err.code === "EISDIR") {
         return res.status(404).json({ success: false, message: "File not found" });
       }
+      next(err);
     });
   },
 );
@@ -207,6 +201,11 @@ let server;
 const start = async () => {
   try {
     await connectDB();
+    await Promise.all([Appointment.init(), Testimonial.init(), Invoice.init()]);
+    const { conflicts, invalidTimes } = await migrateLegacyBookings();
+    if (conflicts || invalidTimes) {
+      console.warn(`[booking] Existing visits need schedule review: ${conflicts} overlap(s), ${invalidTimes} invalid time(s).`);
+    }
     server = app.listen(PORT, HOST, () =>
       console.log(`API server listening on ${HOST}:${PORT}`),
     );

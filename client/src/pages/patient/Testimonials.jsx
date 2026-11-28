@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
@@ -6,7 +7,7 @@ import { Textarea } from '../../components/common/Input';
 import { testimonialService } from '../../services';
 import { useToast } from '../../context/ToastContext';
 import { extractMessage } from '../../services/api';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatDateTime } from '../../utils/format';
 
 const StarPicker = ({ value, onChange }) => (
   <div className="flex gap-1">
@@ -16,7 +17,8 @@ const StarPicker = ({ value, onChange }) => (
         type="button"
         onClick={() => onChange(n)}
         className="transition-transform hover:scale-110"
-        aria-label={`${n} star${n > 1 ? 's' : ''}`}
+        aria-label={`${n} bintang`}
+        aria-pressed={value === n}
       >
         <Star
           className={`w-7 h-7 ${n <= value ? 'fill-amber-400 text-amber-400' : 'text-stone-300'}`}
@@ -39,39 +41,64 @@ const StarRow = ({ rating = 0 }) => (
 
 const PatientTestimonials = () => {
   const toast = useToast();
+  const [params] = useSearchParams();
+  const requestedVisit = params.get('appointmentId');
+  const initialVisitId = /^[a-f0-9]{24}$/i.test(requestedVisit) ? requestedVisit : '';
   const [items, setItems] = useState([]);
+  const [visits, setVisits] = useState([]);
+  const [visitId, setVisitId] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [revision, setRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [rating, setRating] = useState(5);
   const [message, setMessage] = useState('');
 
-  const load = useCallback(() => {
-    setLoading(true);
-    testimonialService
-      .mine()
-      .then(setItems)
-      .catch((err) => {
-        toast.error(extractMessage(err, 'Gagal memuat testimoni'));
-        setItems([]);
-      })
-      .finally(() => setLoading(false));
-  }, [toast]);
+  const load = () => setRevision((current) => current + 1);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    Promise.all([testimonialService.mine(), testimonialService.eligibleAppointments()])
+      .then(async ([history, eligible]) => {
+        if (initialVisitId && !eligible.some((visit) => visit._id === initialVisitId)) {
+          const requested = await testimonialService.eligibleAppointments({ appointmentId: initialVisitId });
+          eligible = [...eligible, ...requested];
+        }
+        if (!active) return;
+        setItems(history);
+        setVisits(eligible);
+        setVisitId((current) => {
+          if (eligible.some((visit) => visit._id === current)) return current;
+          if (eligible.some((visit) => visit._id === initialVisitId)) return initialVisitId;
+          return '';
+        });
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLoadError(extractMessage(err, 'Gagal memuat testimoni'));
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, [initialVisitId, revision]);
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!visitId) return toast.error('Pilih kunjungan yang ingin Anda ulas');
     if (!message.trim()) return toast.error('Pesan testimoni tidak boleh kosong');
     if (rating < 1 || rating > 5) return toast.error('Rating harus 1-5');
     setSubmitting(true);
     try {
-      await testimonialService.create({ rating, message: message.trim() });
+      await testimonialService.create({ appointmentId: visitId, rating, message: message.trim() });
       toast.success('Terima kasih! Testimoni Anda menunggu persetujuan admin.');
       setMessage('');
       setRating(5);
       load();
     } catch (err) {
       toast.error(extractMessage(err));
+      if ([404, 409].includes(err.response?.status)) load();
     } finally {
       setSubmitting(false);
     }
@@ -97,27 +124,61 @@ const PatientTestimonials = () => {
         </p>
       </div>
 
-      <form onSubmit={submit} className="card p-6 space-y-4">
-        <h3 className="font-semibold">Beri Testimoni Baru</h3>
-        <div>
-          <label className="label">Rating</label>
-          <StarPicker value={rating} onChange={setRating} />
+      {loadError && (
+        <div className="card p-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-sm">{loadError}</p>
+          <button className="btn-secondary text-sm" onClick={load}>Coba lagi</button>
         </div>
-        <Textarea
-          label="Pesan"
-          placeholder="Ceritakan pengalaman Anda di klinik..."
-          rows={5}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          maxLength={500}
-        />
-        <p className="text-xs text-stone-400">{message.length}/500</p>
-        <button type="submit" disabled={submitting} className="btn-primary">
-          {submitting ? 'Mengirim...' : 'Kirim Testimoni'}
-        </button>
-      </form>
+      )}
 
-      <div>
+      {!loading && !loadError && visits.length > 0 && (
+        <form onSubmit={submit} className="card p-6 space-y-4">
+          <h3 className="font-semibold">Beri Testimoni Baru</h3>
+          <div>
+            <label htmlFor="testimonial-visit" className="label">Kunjungan selesai</label>
+            <select
+              id="testimonial-visit"
+              className="input"
+              required
+              value={visitId}
+              disabled={submitting}
+              onChange={(e) => setVisitId(e.target.value)}
+            >
+              <option value="">Pilih kunjungan</option>
+              {visits.map((visit) => (
+                <option key={visit._id} value={visit._id}>
+                  {visit.serviceId?.title || 'Kunjungan'} · {formatDateTime(visit.appointmentDate, visit.appointmentTime)}
+                  {visit.dentistId?.name && ` · ${visit.dentistId.name}`}
+                </option>
+              ))}
+            </select>
+          </div>
+          <fieldset>
+            <legend className="label">Rating</legend>
+            <StarPicker value={rating} onChange={setRating} />
+          </fieldset>
+          <Textarea
+            label="Pesan"
+            placeholder="Ceritakan pengalaman Anda di klinik..."
+            rows={5}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            maxLength={500}
+          />
+          <p className="text-xs text-stone-400">{message.length}/500</p>
+          <p className="text-xs text-stone-500">
+            Nama akun dan testimoni akan tampil setelah disetujui. Hindari menulis detail medis.
+          </p>
+          <button type="submit" disabled={submitting || !visitId} className="btn-primary">
+            {submitting ? 'Mengirim...' : 'Kirim Testimoni'}
+          </button>
+        </form>
+      )}
+      {!loading && !loadError && visits.length === 0 && (
+        <p className="card p-4 text-sm text-stone-500">Anda bisa memberi satu testimoni untuk setiap kunjungan yang selesai.</p>
+      )}
+
+      {!loadError && <div>
         <h3 className="font-semibold mb-3">Riwayat Testimoni</h3>
         {loading ? (
           <Loader />
@@ -132,6 +193,9 @@ const PatientTestimonials = () => {
                     <StarRow rating={t.rating} />
                     <p className="text-sm text-stone-700 italic mt-2">"{t.message}"</p>
                     <p className="text-xs text-stone-400 mt-3">
+                      {t.appointmentId?.appointmentDate
+                        ? `Kunjungan ${formatDate(t.appointmentId.appointmentDate)} · `
+                        : ''}
                       Dikirim {formatDate(t.createdAt)}
                     </p>
                   </div>
@@ -159,7 +223,7 @@ const PatientTestimonials = () => {
             ))}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 };

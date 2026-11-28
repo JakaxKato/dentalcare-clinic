@@ -28,6 +28,7 @@ const invoiceSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    uniqueForAppointment: { type: Boolean, select: false },
     patientId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     dentistId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     items: { type: [invoiceItemSchema], default: [] },
@@ -38,6 +39,7 @@ const invoiceSchema = new mongoose.Schema(
     total: { type: Number, required: true, min: 0, default: 0 },
     amountPaid: { type: Number, min: 0, default: 0 },
     downPaymentApplied: { type: Number, min: 0, default: 0 },
+    downPaymentRevision: { type: Number, min: 0 },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'unpaid', index: true },
     paymentMethod: { type: String, default: '' },
     paidAt: { type: Date },
@@ -64,6 +66,14 @@ invoiceSchema.statics.generateInvoiceNumber = async function () {
 };
 
 invoiceSchema.index({ dentistId: 1, createdAt: -1 });
+// Enforce uniqueness for new invoices without changing historical invoices.
+invoiceSchema.index(
+  { appointmentId: 1 },
+  { name: 'unique_new_invoice_per_appointment', unique: true, partialFilterExpression: { uniqueForAppointment: true } }
+);
+invoiceSchema.set('toJSON', {
+  transform: (_doc, data) => { delete data.uniqueForAppointment; },
+});
 
 module.exports = mongoose.model('Invoice', invoiceSchema);
 module.exports.PAYMENT_STATUSES = PAYMENT_STATUSES;

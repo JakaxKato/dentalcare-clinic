@@ -18,21 +18,21 @@ const createMidtransSignature = ({
     .digest('hex');
 
 const hasValidSignature = (payload, serverKey) => {
-  if (!serverKey || !payload.signature_key) return false;
+  const supplied = payload.signature_key;
+  if (!serverKey || typeof supplied !== 'string' || !/^[a-f0-9]{128}$/i.test(supplied)) return false;
   const expected = createMidtransSignature({
     orderId: payload.order_id,
     statusCode: payload.status_code,
     grossAmount: payload.gross_amount,
     serverKey,
   });
-  const supplied = String(payload.signature_key);
-  if (supplied.length !== expected.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
+  return crypto.timingSafeEqual(Buffer.from(supplied, 'hex'), Buffer.from(expected, 'hex'));
 };
 
 const mapMidtransStatus = ({ transaction_status: status, fraud_status: fraudStatus }) => {
   if (status === 'capture' || status === 'settlement') {
-    return fraudStatus === 'challenge' ? 'pending' : 'paid';
+    if (fraudStatus === 'challenge') return 'pending';
+    return fraudStatus === 'deny' ? 'failed' : 'paid';
   }
   if (status === 'pending') return 'pending';
   if (['deny', 'cancel', 'failure'].includes(status)) return 'failed';

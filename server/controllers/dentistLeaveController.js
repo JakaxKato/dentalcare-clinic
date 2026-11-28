@@ -144,18 +144,15 @@ const checkLeave = asyncHandler(async (req, res) => {
   const day = toUtcDay(date);
   if (!day) throw new ApiError(400, 'Format tanggal tidak valid');
 
-  const leave = await DentistLeave.findOne({
+  const leave = await DentistLeave.exists({
     dentistId,
     startDate: { $lte: day },
     endDate:   { $gte: day },
-  }).select('reason startDate endDate');
+  });
 
   res.json({
     success: true,
-    data: {
-      onLeave: !!leave,
-      leave: leave || null,
-    },
+    data: { onLeave: Boolean(leave) },
   });
 });
 

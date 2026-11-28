@@ -11,6 +11,7 @@ import {
 } from "../../services";
 import { extractMessage } from "../../services/api";
 import Loader from "../../components/common/Loader";
+import { getClinicDateKey } from "../../utils/format";
 
 const DAY_LABELS = {
   Mon: "Sen",
@@ -21,14 +22,6 @@ const DAY_LABELS = {
   Sat: "Sab",
   Sun: "Min",
 };
-
-const clinicToday = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
 
 const Appointment = () => {
   const { user } = useAuth();
@@ -44,6 +37,7 @@ const Appointment = () => {
   const [availability, setAvailability] = useState(null);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState("");
+  const [availabilityRevision, setAvailabilityRevision] = useState(0);
 
   const [form, setForm] = useState({
     dentistId: searchParams.get("dentist") || "",
@@ -69,11 +63,13 @@ const Appointment = () => {
   useEffect(() => {
     if (!dentistId || !serviceId || !appointmentDate) {
       setAvailability(null);
+      setAvailabilityLoading(false);
       setAvailabilityError("");
       return;
     }
 
     let active = true;
+    setAvailability(null);
     setAvailabilityLoading(true);
     setAvailabilityError("");
     appointmentService
@@ -94,7 +90,7 @@ const Appointment = () => {
     return () => {
       active = false;
     };
-  }, [dentistId, serviceId, appointmentDate]);
+  }, [dentistId, serviceId, appointmentDate, availabilityRevision]);
 
   const selectedDentist = useMemo(
     () => dentists.find((entry) => entry.user._id === form.dentistId),
@@ -123,12 +119,17 @@ const Appointment = () => {
       toast.error("Hanya pasien yang dapat membuat appointment");
       return;
     }
+    if (availabilityLoading || !availability?.slots.includes(form.appointmentTime)) return;
     setSubmitting(true);
     try {
       await appointmentService.create(form);
       setSubmitted(true);
       toast.success("Appointment berhasil dibuat. Menunggu konfirmasi.");
     } catch (err) {
+      if ([400, 409].includes(err.response?.status)) {
+        setForm((current) => ({ ...current, appointmentTime: "" }));
+        setAvailabilityRevision((revision) => revision + 1);
+      }
       toast.error(extractMessage(err, "Gagal membuat appointment"));
     } finally {
       setSubmitting(false);
@@ -219,7 +220,7 @@ const Appointment = () => {
               label="Tanggal"
               name="appointmentDate"
               value={form.appointmentDate}
-              min={clinicToday()}
+              min={getClinicDateKey()}
               onChange={handleChange}
               required
             />
@@ -256,13 +257,13 @@ const Appointment = () => {
                 {availability.leaveBlock ? (
                   <p className="text-sm text-amber-800 dark:text-amber-300">
                     <strong>Dokter sedang tidak praktek</strong> pada tanggal
-                    ini ({availability.leaveBlock.reason}). Pilih tanggal lain
+                    ini. Pilih tanggal lain
                     atau dokter yang berbeda.
                   </p>
                 ) : (
                   <p className="text-sm text-amber-800 dark:text-amber-300">
-                    Seluruh slot pada tanggal ini sudah terisi. Silakan pilih
-                    tanggal lain.
+                    Tidak ada jam yang tersedia pada tanggal ini. Silakan pilih
+                    tanggal lain atau dokter yang berbeda.
                   </p>
                 )}
               </div>
@@ -293,7 +294,7 @@ const Appointment = () => {
 
           <button
             type="submit"
-            disabled={submitting || !form.appointmentTime}
+            disabled={submitting || availabilityLoading || !availability?.slots.includes(form.appointmentTime)}
             className="btn-primary w-full"
           >
             {submitting ? "Mengirim..." : "Konfirmasi Booking"}

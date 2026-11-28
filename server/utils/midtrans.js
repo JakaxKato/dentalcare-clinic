@@ -28,4 +28,18 @@ const getCoreApi = () => {
   });
 };
 
-module.exports = { hasMidtrans, getSnap, getCoreApi };
+const getTransactionStatus = async (orderId) => {
+  const origin = process.env.MIDTRANS_IS_PRODUCTION === 'true'
+    ? 'https://api.midtrans.com'
+    : 'https://api.sandbox.midtrans.com';
+  const credentials = Buffer.from(`${process.env.MIDTRANS_SERVER_KEY}:`).toString('base64');
+  const response = await fetch(`${origin}/v2/${encodeURIComponent(orderId)}/status`, {
+    headers: { Accept: 'application/json', Authorization: `Basic ${credentials}` },
+    redirect: 'error',
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!response.ok) throw new Error('Midtrans status service unavailable');
+  return response.json();
+};
+
+module.exports = { hasMidtrans, getSnap, getCoreApi, getTransactionStatus };

@@ -2,9 +2,11 @@
 
 Vercel menyajikan frontend di `www.smiledental.my.id`. VPS Sumopod menjalankan API di `api.smiledental.my.id`. Nginx menangani HTTPS dan meneruskan request ke Express yang berjalan di `127.0.0.1:5000` melalui satu proses PM2. MongoDB tetap di Atlas. Untuk gambar yang perlu bertahan saat pindah VPS, gunakan Cloudinary.
 
+VPS pengganti memakai IPv4 `149.41.202.194`. Jika API lokal sudah sehat dan `systemctl is-enabled pm2-deploy` menghasilkan `enabled`, lanjut ke [cutover Nginx, DNS, dan HTTPS](#cutover-nginx-dns-dan-https). Repo, `.env`, dan data Atlas yang sudah siap bisa dipakai langsung.
+
 ## Buat VPS dan siapkan akses
 
-Pilih nama `dentalcare-api`, provider Tencent, region Jakarta, dan Ubuntu Server 24.04 LTS. Paket pilihan mempunyai 2 vCPU, RAM 4 GB, disk 60 GB, dan egress 1,54 TB pada 30 Mbps. Cocokkan total tagihan dan perpanjangan dengan batas Rp75.000/bulan di ringkasan Sumopod. Simpan password awal di password manager, lalu ambil IPv4, username, dan port SSH dari tab Access saat server berstatus Running.
+Pilih nama `dentalcare-api`, provider Tencent, region Jakarta, dan Ubuntu Server 24.04 LTS. Paket 2 vCPU, RAM 2 GB, dan disk 40 GB cukup untuk menjalankan API demo. Cocokkan total tagihan dan perpanjangan dengan batas Rp75.000/bulan di ringkasan Sumopod. Simpan password awal di password manager, lalu ambil IPv4, username, dan port SSH dari tab Access saat server berstatus Running.
 
 1. Masuk melalui web console Sumopod atau SSH. Verifikasi fingerprint host dari console sebelum menerima host baru di SSH.
 2. Buat akun `deploy` dan pasang public SSH key milik operator di `~deploy/.ssh/authorized_keys`. Gunakan `0700` untuk direktori `.ssh` dan `0600` untuk file, dengan pemilik `deploy`. Uji login `deploy` dari sesi kedua sebelum membatasi SSH root/password. Gunakan console Sumopod untuk operasi awal yang memerlukan root.
@@ -24,7 +26,7 @@ install -m 600 server/.env.production.example server/.env
 nano server/.env
 ```
 
-Di Atlas, gunakan cluster yang bisa diakses atau buat cluster baru. Tambahkan IP keluar VPS sebagai entri `/32` di Network Access, lalu buat database user dengan `readWrite` khusus `dentalcare_portfolio`. Pastikan database itu baru dan belum punya koleksi sebelum seeding. Tidak perlu menghapus database lama. [Panduan Atlas IP Access List](https://www.mongodb.com/docs/atlas/security/ip-access-list/).
+Tambahkan IP keluar VPS sebagai entri `/32` di Atlas Network Access. Untuk relaunch ini, gunakan kembali `Cluster0`, database `dentalcare`, dan kredensial yang sudah berhasil diuji dari laptop. Gunakan nama database itu secara eksplisit dalam `MONGO_URI`. [Panduan Atlas IP Access List](https://www.mongodb.com/docs/atlas/security/ip-access-list/).
 
 Atur nilai berikut pada `server/.env`. Gunakan URI Atlas dengan username dan password yang sesuai serta nama database eksplisit. Buat JWT secret baru dengan `openssl rand -base64 48`. Simpan kedua rahasia langsung di server dan password manager.
 
@@ -41,9 +43,11 @@ MIDTRANS_IS_PRODUCTION=false
 
 Isi `MONGO_URI` dan `JWT_SECRET` yang ada pada template. Pembayaran, SMTP, dan Fonnte boleh kosong untuk relaunch. Tambahkan Cloudinary bila ingin mengunggah gambar dari dashboard. Rahasia server tidak masuk ke variabel `VITE_*`.
 
-## Isi data awal dan jalankan API
+## Jalankan API
 
-Lakukan satu kali sebelum menjalankan PM2. Seed ini membuat akun serta konten publik sintetis. Password admin diisi saat menjalankan perintah. Sediakan password unik minimum 16 karakter dan simpan di password manager. Akun dokter dan pasien tetap menggunakan kredensial contoh yang ditampilkan di frontend.
+Saat memakai database `dentalcare` yang sudah berisi data, langsung lanjut ke `bash deploy/deploy.sh` di bawah. Lewati seluruh perintah seed.
+
+Untuk instalasi lain yang memang membutuhkan database demo baru, sediakan `dentalcare_portfolio` tanpa koleksi dan database user dengan `readWrite` di sana. Jalankan seed satu kali sebelum menjalankan PM2. Seed membuat akun serta konten publik sintetis. Sediakan password admin unik minimum 16 karakter dan simpan di password manager.
 
 ```bash
 cd /opt/dentalcare
@@ -57,7 +61,7 @@ unset DEMO_ADMIN_PASSWORD
 
 Mode `--fresh` menolak database lain dan database yang sudah memiliki koleksi. Bila seed pertama berhenti di tengah jalan, periksa output sebelum melanjutkan. Jangan menjalankan seed lama yang menghapus koleksi sebagai cara memulihkan proses.
 
-Setelah seed selesai sebagai `deploy`, jalankan:
+Jalankan sebagai `deploy`:
 
 ```bash
 bash deploy/deploy.sh
@@ -67,21 +71,76 @@ pm2 startup systemd
 
 Jalankan perintah `sudo` yang diberikan oleh `pm2 startup` dari akun yang memiliki akses root. Setup dianggap siap ketika health mengembalikan HTTP 200 dengan `success: true` dan `database: "connected"`. Jika 503 atau API tidak merespons, cek `pm2 logs dentalcare-api --lines 30 --nostream` dan aturan IP Atlas.
 
-## Nginx, DNS, dan uji profil demo
+## Cutover Nginx, DNS, dan HTTPS
 
-Setelah API lokal sehat, dari akun dengan akses sudo jalankan:
+### 1. Sambungkan Nginx ke API
+
+Masuk lewat `ssh ubuntu@149.41.202.194` dan jalankan seluruh blok ini. Health lokal harus lulus sebelum Nginx dikonfigurasi.
 
 ```bash
-sudo install -m 644 /opt/dentalcare/deploy/nginx-dentalcare.conf /etc/nginx/sites-available/api-smiledental
-sudo ln -sfn /etc/nginx/sites-available/api-smiledental /etc/nginx/sites-enabled/api-smiledental
-sudo nginx -t && sudo systemctl reload nginx
-curl --fail-with-body -H 'Host: api.smiledental.my.id' http://127.0.0.1/api/health
+(
+  set -e
+  curl -fsS --max-time 5 http://127.0.0.1:5000/api/health
+  sudo install -m 644 /opt/dentalcare/deploy/nginx-dentalcare.conf /etc/nginx/sites-available/api-smiledental
+  sudo ln -sfn /etc/nginx/sites-available/api-smiledental /etc/nginx/sites-enabled/api-smiledental
+  sudo nginx -t
+  sudo systemctl reload nginx
+  curl -fsS --max-time 5 -H 'Host: api.smiledental.my.id' http://127.0.0.1/api/health
+  printf '\n'
+  systemctl is-enabled pm2-deploy
+)
 ```
 
-1. Di DNS, ganti record `A` untuk `api.smiledental.my.id` ke IPv4 VPS baru dan periksa apakah ada record `AAAA` lama untuk host API. Root domain dan `www` tetap mengarah ke frontend Vercel.
-2. Setelah DNS mengarah ke VPS baru, terbitkan HTTPS dengan `sudo certbot --nginx -d api.smiledental.my.id --redirect`. Uji `curl --fail-with-body https://api.smiledental.my.id/api/health`.
-3. Environment Production Vercel untuk frontend harus berisi `VITE_API_URL=https://api.smiledental.my.id/api`. Kalau nilai tersebut sudah benar, frontend bisa tersambung begitu API aktif. Buat deployment frontend baru bila variabel berubah atau saat memublikasikan perubahan UI.
-4. Coba login sebagai pasien, dokter, dan admin, lalu buat satu booking sintetis, isi catatan perawatannya, dan unduh PDF invoice. Gunakan alamat dan data fiktif.
-5. Catat tanggal jatuh tempo dan cek saldo di Sumopod. Aktifkan pengingat perpanjangan sesuai preferensi dan simpan salinan rahasia konfigurasi di password manager agar VPS bisa diganti lagi.
+Kedua health check harus berisi `"success":true` dan `"database":"connected"`. Jika koneksi ke localhost port 5000 gagal, cek proses dengan `sudo -iu deploy pm2 status` dan `sudo -iu deploy pm2 logs dentalcare-api --lines 30 --nostream`.
+
+### 2. Periksa port publik dan ubah DNS API
+
+Di **Sumopod → VPS → Firewall**, pastikan TCP `80` dan `443` terbuka dari internet dan akses SSH Anda tetap tersedia. Jika `sudo ufw status` menunjukkan UFW aktif di VPS, izinkan HTTP dan HTTPS juga di UFW dengan `sudo ufw allow 'Nginx Full'`.
+
+Dari PowerShell laptop, uji Nginx lewat IP baru sebelum DNS dipindahkan:
+
+```powershell
+curl.exe --fail-with-body --max-time 10 --resolve api.smiledental.my.id:80:149.41.202.194 http://api.smiledental.my.id/api/health
+```
+
+Jika hasilnya sehat, buka **Sumopod → Domains → smiledental.my.id → Manage → DNS Management**. Edit record `A` yang sudah ada untuk **`api`** dari `43.134.126.160` menjadi **`149.41.202.194`**. Sisakan satu record `A` aktif untuk API. Root domain `@` dan `www` tetap menggunakan konfigurasi Vercel. [Panduan DNS Sumopod](https://docs.sumopod.com/guides/domain/use-domain).
+
+Di VPS, cek hasil DNS. Lanjutkan ketika semua IPv4 yang ditampilkan adalah `149.41.202.194`.
+
+```bash
+getent ahostsv4 api.smiledental.my.id | awk '{print $1}' | sort -u
+```
+
+### 3. Terbitkan sertifikat dan uji HTTPS
+
+Jalankan sebagai `ubuntu` di VPS setelah DNS siap. Certbot dapat meminta email dan persetujuan syarat pada penggunaan pertama.
+
+```bash
+(
+  set -e
+  sudo certbot --nginx --cert-name api.smiledental.my.id -d api.smiledental.my.id --redirect
+  sudo nginx -t
+  curl -fsS --max-time 10 https://api.smiledental.my.id/api/health
+  printf '\n'
+  curl -sS -o /dev/null -w 'HTTP redirect: %{http_code} %{redirect_url}\n' http://api.smiledental.my.id/api/health
+  curl -sS -i -X OPTIONS 'https://api.smiledental.my.id/api/auth/login' \
+    -H 'Origin: https://www.smiledental.my.id' \
+    -H 'Access-Control-Request-Method: POST' \
+    -H 'Access-Control-Request-Headers: content-type'
+  systemctl is-enabled certbot.timer
+)
+```
+
+HTTPS health harus berhasil dan HTTP harus mengarah ke HTTPS. Pada respons `OPTIONS`, cek `Access-Control-Allow-Origin: https://www.smiledental.my.id` dan `Access-Control-Allow-Credentials: true`. Jika Certbot gagal, cek lagi IP hasil DNS dan tes HTTP publik pada langkah 2. Gunakan `sudo certbot renew --dry-run` sesudah website pulih untuk menguji jalur perpanjangan.
+
+### 4. Uji frontend Vercel
+
+Nilai Production Vercel adalah `VITE_API_URL=https://api.smiledental.my.id/api`. Perubahan environment terpasang pada build baru. Jika perlu mengulangnya, buka proyek `dentalcare-clinic` di Vercel, ubah nilai khusus Production, lalu redeploy deployment Production.
+
+Buka `https://www.smiledental.my.id` di jendela privat, cek daftar layanan, lalu login dengan akun demo yang sudah ada. Untuk uji alur lengkap, buat booking dengan data fiktif, simpan catatan dari akun dokter, dan unduh invoice PDF. Pembayaran dan pengingat WhatsApp tetap nonaktif pada relaunch ini hingga masing-masing dikonfigurasi.
+
+Catat tanggal jatuh tempo dan cek saldo di Sumopod. Simpan salinan rahasia konfigurasi di password manager agar VPS dapat diganti lagi jika diperlukan.
+
+Pembaruan `server/package-lock.json` untuk menutup temuan kritis telah dipasang di VPS dan tersedia di workspace lokal. Sinkronkan lockfile ke branch GitHub sebelum mengaktifkan deploy otomatis agar checkout VPS kembali cocok dengan branch.
 
 Untuk deploy berikutnya, `bash deploy/deploy.sh setup-main` menarik perubahan dengan fast-forward. Deploy otomatis dari GitHub Actions menunggu variabel `VPS_DEPLOY_ENABLED=true`. Sebelum mengaktifkannya, atur `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, dan `SSH_HOST_FINGERPRINT` untuk VPS baru serta pastikan runner memang bisa menjangkau port SSH yang dikonfigurasi. Workflow memakai port 22 jika secret `SSH_PORT` kosong. Deploy pertama dilakukan manual untuk memastikan API, DNS, HTTPS, dan login berfungsi sebelum mengaktifkan CI.

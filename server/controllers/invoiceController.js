@@ -4,7 +4,13 @@ const Appointment = require('../models/Appointment');
 const Service = require('../models/Service');
 const ApiError = require('../utils/ApiError');
 const { renderInvoicePdf } = require('../utils/invoicePdf');
-const { refreshInvoicePaymentStatus } = require('../utils/invoicePayment');
+const {
+  computeAppliedDp,
+  matchInvoicePayment,
+  refreshInvoicePaymentStatus,
+  syncDownPaymentToInvoice,
+} = require('../utils/invoicePayment');
+const { deriveInvoicePaymentStatus } = require('../utils/payment');
 
 const recalc = (items, discount = 0, taxRate = 0) => {
   const subtotal = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
@@ -33,15 +39,24 @@ const canManageInvoice = (req, inv) =>
 const canEditInvoicePricing = (req) => req.user.role === 'admin';
 const canViewInvoice = (req, inv) =>
   canManageInvoice(req, inv) || idOf(inv.patientId) === req.user._id.toString();
+const existingInvoice = () => new ApiError(409, 'Invoice already exists for this appointment');
+
+const saveInvoice = async (invoice) => {
+  try {
+    await invoice.save();
+  } catch (err) {
+    if (['DocumentNotFoundError', 'VersionError'].includes(err.name)) {
+      throw new ApiError(409, 'Data tagihan telah berubah. Muat ulang dan coba lagi.');
+    }
+    throw err;
+  }
+};
 
 // @desc    Create invoice (auto-generate from appointment if items omitted)
 // @route   POST /api/invoices
 const createInvoice = asyncHandler(async (req, res) => {
   const { appointmentId, items, discount = 0, taxRate = 0, notes = '' } = req.body;
   if (!appointmentId) throw new ApiError(400, 'appointmentId is required');
-
-  const exists = await Invoice.findOne({ appointmentId });
-  if (exists) throw new ApiError(400, 'Invoice already exists for this appointment');
 
   const appt = await Appointment.findById(appointmentId).populate('serviceId');
   if (!appt) throw new ApiError(404, 'Appointment not found');
@@ -51,6 +66,7 @@ const createInvoice = asyncHandler(async (req, res) => {
   ) {
     throw new ApiError(403, 'Only the assigned dentist can create this invoice');
   }
+  if (await Invoice.exists({ appointmentId })) throw existingInvoice();
 
   let lineItems = sanitizeItems(items);
   if (lineItems.length === 0) {
@@ -68,34 +84,40 @@ const createInvoice = asyncHandler(async (req, res) => {
 
   const { subtotal, tax, total } = recalc(lineItems, discount, taxRate);
   const invoiceNumber = await Invoice.generateInvoiceNumber();
-  const downPaymentApplied =
-    appt.downPayment?.status === 'paid' ? Number(appt.downPayment.amount) || 0 : 0;
+  const downPaymentApplied = computeAppliedDp(appt);
+  const paymentStatus = deriveInvoicePaymentStatus(downPaymentApplied, total);
 
-  const inv = await Invoice.create({
-    invoiceNumber,
-    appointmentId,
-    patientId: appt.patientId,
-    dentistId: appt.dentistId,
-    items: lineItems,
-    subtotal,
-    discount,
-    taxRate,
-    tax,
-    total,
-    amountPaid: downPaymentApplied,
-    downPaymentApplied,
-    paymentStatus:
-      downPaymentApplied >= total && total > 0
-        ? 'paid'
-        : downPaymentApplied > 0
-          ? 'partial'
-          : 'unpaid',
-    paymentMethod: downPaymentApplied > 0 ? 'Midtrans DP' : '',
-    paidAt: downPaymentApplied >= total && total > 0 ? new Date() : undefined,
-    notes,
-  });
+  let inv;
+  try {
+    inv = await Invoice.create({
+      invoiceNumber,
+      appointmentId,
+      uniqueForAppointment: true,
+      patientId: appt.patientId,
+      dentistId: appt.dentistId,
+      items: lineItems,
+      subtotal,
+      discount,
+      taxRate,
+      tax,
+      total,
+      amountPaid: downPaymentApplied,
+      downPaymentApplied,
+      downPaymentRevision: appt.downPayment?.revision ?? 0,
+      paymentStatus,
+      paymentMethod: downPaymentApplied > 0 ? 'Midtrans DP' : '',
+      paidAt: paymentStatus === 'paid' ? new Date() : undefined,
+      notes,
+    });
+  } catch (err) {
+    if (err.code === 11000 && err.keyPattern?.appointmentId) throw existingInvoice();
+    throw err;
+  }
 
-  res.status(201).json({ success: true, data: inv });
+  // If a notification arrived before the invoice was stored, apply its latest snapshot.
+  const latest = await Appointment.findById(appointmentId).select('downPayment');
+  const synced = latest && await syncDownPaymentToInvoice(latest);
+  res.status(201).json({ success: true, data: synced || inv });
 });
 
 // @desc    List invoices (with pagination)
@@ -149,6 +171,7 @@ const updateInvoice = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'Only admin can update invoice pricing');
   }
 
+  matchInvoicePayment(inv);
   if (req.user.role === 'admin') {
     if (Array.isArray(req.body.items)) inv.items = sanitizeItems(req.body.items);
     if (req.body.discount !== undefined) inv.discount = req.body.discount;
@@ -162,7 +185,7 @@ const updateInvoice = asyncHandler(async (req, res) => {
   inv.total = t.total;
   refreshInvoicePaymentStatus(inv);
 
-  await inv.save();
+  await saveInvoice(inv);
   res.json({ success: true, data: inv });
 });
 
@@ -172,7 +195,11 @@ const updatePayment = asyncHandler(async (req, res) => {
   const inv = await Invoice.findById(req.params.id);
   if (!inv) throw new ApiError(404, 'Invoice not found');
 
-  const { amountPaid, paymentMethod } = req.body;
+  matchInvoicePayment(inv);
+  const { amountPaid, paymentMethod, expectedDownPaymentRevision } = req.body;
+  if (expectedDownPaymentRevision !== undefined && expectedDownPaymentRevision !== (inv.downPaymentRevision ?? null)) {
+    throw new ApiError(409, 'DP tagihan telah berubah. Buka ulang pembayaran.');
+  }
   if (amountPaid !== undefined) {
     const nextAmount = Number(amountPaid);
     if (!Number.isFinite(nextAmount) || nextAmount < 0) {
@@ -186,7 +213,7 @@ const updatePayment = asyncHandler(async (req, res) => {
   if (paymentMethod !== undefined) inv.paymentMethod = paymentMethod;
   refreshInvoicePaymentStatus(inv);
 
-  await inv.save();
+  await saveInvoice(inv);
   res.json({ success: true, data: inv });
 });
 

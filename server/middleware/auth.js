@@ -4,6 +4,7 @@ const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 
 const protect = asyncHandler(async (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
   let token;
   const authHeader = req.headers.authorization;
 

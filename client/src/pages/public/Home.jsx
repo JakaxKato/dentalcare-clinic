@@ -398,6 +398,7 @@ const Home = () => {
                     <p className="mt-4 text-sm font-semibold text-stone-900 dark:text-stone-100">
                       {t.patientName}
                     </p>
+                    {t.verifiedVisit && <p className="text-xs text-stone-500 dark:text-stone-400">Kunjungan terverifikasi</p>}
                   </div>
                 </SwiperSlide>
               ))}

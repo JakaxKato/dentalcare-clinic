@@ -43,10 +43,10 @@ smiledental.my.id
 ## Fitur Utama
 
 - **Public website:** landing page, layanan, dokter, artikel, testimoni, kontak, FAQ, dan booking.
-- **Pasien:** registrasi/login, appointment, riwayat perawatan, profil, rekam medis, odontogram read-only, resep, invoice, dan pembayaran DP.
+- **Pasien:** registrasi/login, booking, riwayat appointment, unduh jadwal kalender, profil, rekam medis, odontogram read-only, resep, invoice, DP, dan testimoni dari kunjungan selesai.
 - **Dokter gigi:** dashboard appointment, diagnosis, treatment notes, odontogram, resep, invoice, jadwal, dan cuti.
-- **Admin klinik:** statistik, kelola pasien/dokter/layanan/appointment/artikel/testimoni, clinic settings, dan laporan CSV.
-- **Clinical workflow:** validasi status appointment, pengecekan bentrok jadwal, rekam medis, odontogram FDI 32 gigi, resep multi-item, dan PDF invoice.
+- **Admin klinik:** statistik, kelola pasien, dokter, layanan, appointment, artikel dan clinic settings, moderasi testimoni, serta laporan CSV.
+- **Clinical workflow:** validasi status appointment, reservasi jadwal atomik di MongoDB, rekam medis, odontogram FDI 32 gigi, resep multi-item, dan PDF invoice.
 - **Integrasi:** MongoDB Atlas, Cloudinary, SMTP, Midtrans, dan pengingat WhatsApp melalui Fonnte.
 - **Frontend:** responsive UI, dark mode, form validation, loading state, dan dukungan PWA/service worker.
 - **Security controls:** JWT authentication, role-based authorization, Helmet, CORS allowlist, rate limiting, NoSQL sanitization, validasi environment, dan graceful shutdown.
@@ -59,7 +59,7 @@ Kontrol keamanan tersebut bukan pengganti security/privacy review sebelum aplika
 |---|---|
 | Frontend | React 18, Vite 8, React Router, Tailwind CSS |
 | Form/UI | React Hook Form, Zod, Lucide React, Swiper, FullCalendar |
-| Backend | Node.js 20, Express 4, CommonJS |
+| Backend | Node.js 24, Express 4, CommonJS |
 | Database | MongoDB melalui Mongoose 8; production diarahkan ke MongoDB Atlas |
 | Authentication | JWT, bcryptjs, cookie parser |
 | Storage | Multer; Cloudinary untuk production |
@@ -106,7 +106,7 @@ Entry point penting:
 
 ## Prasyarat
 
-- Node.js **20 LTS** atau kompatibel dengan versi yang dipakai CI/Docker.
+- Node.js **24 LTS**, sesuai versi di CI dan Docker.
 - npm.
 - MongoDB lokal atau MongoDB Atlas untuk development.
 - Docker dan Docker Compose hanya jika memakai jalur Docker.
@@ -290,7 +290,7 @@ npm run check
 
 CI GitHub Actions saat ini menjalankan:
 
-- test backend pada Node.js 20;
+- tes backend pada Node.js 24;
 - lint dan build frontend;
 - build image Docker;
 - deployment SSH pada branch `main` dan `setup-main`.
@@ -324,6 +324,8 @@ Endpoint operasional:
 - `GET /api/docs.json` — OpenAPI JSON pada development
 
 Spesifikasi lengkap tersedia di `server/docs/openapi.yaml`.
+
+Keputusan dan urutan rilis untuk perlindungan jadwal dibahas di [ADR 001](docs/adr/001-booking-reservations.md).
 
 ## Deployment Production ke Tencent Cloud VPS
 

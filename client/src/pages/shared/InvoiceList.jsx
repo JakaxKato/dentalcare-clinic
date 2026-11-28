@@ -48,23 +48,32 @@ const InvoiceList = ({ isAdmin = false }) => {
   const openPayment = (inv) => {
     setActive(inv);
     setPayment({
-      amountPaid: inv.amountPaid || inv.total,
+      amountPaid: inv.amountPaid ?? 0,
       paymentMethod: inv.paymentMethod || 'Cash',
     });
   };
 
   const submitPayment = async () => {
     if (!active) return;
+    const amountPaid = Number(payment.amountPaid);
+    if (!Number.isFinite(amountPaid) || amountPaid < 0) {
+      return toast.error('Jumlah terbayar harus angka yang valid');
+    }
     try {
       await invoiceService.updatePayment(active._id, {
-        amountPaid: Number(payment.amountPaid) || 0,
+        ...(amountPaid !== (active.amountPaid ?? 0) && { amountPaid }),
         paymentMethod: payment.paymentMethod,
+        expectedDownPaymentRevision: active.downPaymentRevision ?? null,
       });
       toast.success('Pembayaran diperbarui');
       setActive(null);
       load();
     } catch (err) {
       toast.error(extractMessage(err));
+      if (err.response?.status === 409) {
+        setActive(null);
+        load();
+      }
     }
   };
 

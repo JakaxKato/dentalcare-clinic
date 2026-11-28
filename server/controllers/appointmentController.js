@@ -8,30 +8,59 @@ const DentistLeave = require("../models/DentistLeave");
 const { runReminderJob } = require("../utils/reminderJob");
 const { dentistHasPatientRelation } = require("../utils/accessPolicy");
 const { canTransition, getTransitionPermissions } = require("../utils/appointmentStatus");
+const { bookingReservation, isReservationConflict } = require("../utils/bookingReservations");
 const {
-  toDateKey,
+  toMinutes,
   dateRangeUtc,
   getDateKeyInTimeZone,
+  getFirstBookableMinute,
   getSchedule,
   isWorkingDay,
   isWithinWorkingHours,
   intervalsOverlap,
+  getAppointmentDuration,
   buildAvailableSlots,
 } = require("../utils/appointmentSchedule");
+
+const slotConflict = () => new ApiError(409, "Selected time slot is not available for this dentist");
+
+const writeBooking = async (write) => {
+  try {
+    return await write();
+  } catch (err) {
+    if (isReservationConflict(err)) throw slotConflict();
+    throw err;
+  }
+};
+
+const getBookableRange = (date, now) => {
+  const range = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && dateRangeUtc(date);
+  if (!range) throw new ApiError(400, "Tanggal appointment tidak valid");
+  if (range.key < getDateKeyInTimeZone(now)) {
+    throw new ApiError(400, "Tanggal appointment sudah lewat");
+  }
+  return range;
+};
 
 const loadScheduleContext = async ({
   dentistId,
   serviceId,
   appointmentDate,
   excludeAppointmentId,
+  durationMinutes,
 }) => {
-  const range = dateRangeUtc(appointmentDate);
-  if (!range) throw new ApiError(400, "Invalid appointmentDate");
+  const now = new Date();
+  const range = getBookableRange(appointmentDate, now);
 
-  const [dentist, profile, service] = await Promise.all([
+  const [dentist, profile, service, leaveBlock] = await Promise.all([
     User.findOne({ _id: dentistId, role: "dentist", isActive: true }),
     DentistProfile.findOne({ userId: dentistId }),
     Service.findOne({ _id: serviceId, isActive: true }),
+    DentistLeave.exists({
+      dentistId,
+      startDate: { $lte: range.end },
+      endDate: { $gte: range.start },
+    }),
   ]);
   if (!dentist) throw new ApiError(404, "Dentist not found or inactive");
   if (!service) throw new ApiError(404, "Service not found or inactive");
@@ -39,28 +68,38 @@ const loadScheduleContext = async ({
   const filter = {
     dentistId,
     appointmentDate: { $gte: range.start, $lte: range.end },
-    status: { $in: ["pending", "confirmed"] },
+    status: { $in: Appointment.BOOKING_STATUSES },
   };
   if (excludeAppointmentId) filter._id = { $ne: excludeAppointmentId };
 
-  const appointments = await Appointment.find(filter)
-    .select("appointmentTime serviceId")
-    .populate("serviceId", "duration");
+  const appointments = leaveBlock
+    ? []
+    : await Appointment.find(filter)
+        .select("appointmentTime durationMinutes serviceId")
+        .populate("serviceId", "duration");
 
-  return { dentist, profile, service, appointments, range };
+  return {
+    profile,
+    duration: getAppointmentDuration({ durationMinutes, serviceId: service }),
+    appointments,
+    range,
+    leaveBlock,
+    earliestMinute: getFirstBookableMinute(range.key, now),
+  };
 };
 
-const assertSlotAvailable = ({
-  profile,
-  service,
-  appointments,
-  date,
-  time,
-}) => {
-  if (!isWorkingDay(profile, date)) {
+const assertSlotAvailable = (context, time) => {
+  const { profile, duration, appointments, range, leaveBlock, earliestMinute } = context;
+  if (leaveBlock) {
+    throw new ApiError(409, "Dokter sedang tidak praktik pada tanggal tersebut");
+  }
+  if (!isWorkingDay(profile, range.key)) {
     throw new ApiError(400, "Dentist is not available on the selected day");
   }
-  if (!isWithinWorkingHours(profile, time, service.duration)) {
+  if (toMinutes(time) < earliestMinute) {
+    throw new ApiError(400, "Jam appointment sudah lewat");
+  }
+  if (!isWithinWorkingHours(profile, time, duration)) {
     throw new ApiError(
       400,
       "Selected time is outside the dentist working hours",
@@ -69,76 +108,35 @@ const assertSlotAvailable = ({
   const conflict = appointments.some((appt) =>
     intervalsOverlap(
       time,
-      service.duration,
+      duration,
       appt.appointmentTime,
-      appt.serviceId?.duration || 30,
+      getAppointmentDuration(appt),
     ),
   );
-  if (conflict) {
-    throw new ApiError(
-      409,
-      "Selected time slot is not available for this dentist",
-    );
-  }
+  if (conflict) throw slotConflict();
+};
+
+const availabilityResponse = (context) => {
+  const { leaveBlock, profile, duration, appointments, earliestMinute } = context;
+  const date = context.range.key;
+  return {
+    date,
+    slots: leaveBlock ? [] : buildAvailableSlots({ profile, date, duration, appointments, earliestMinute }),
+    duration,
+    schedule: getSchedule(profile),
+    leaveBlock: Boolean(leaveBlock),
+  };
 };
 
 // @desc    Public available slots for a dentist, date, and service
 // @route   GET /api/appointments/availability
 const getAvailability = asyncHandler(async (req, res) => {
-  const { dentistId, serviceId, date, excludeAppointmentId } = req.query;
+  const { dentistId, serviceId, date } = req.query;
   if (!dentistId || !serviceId || !date) {
     throw new ApiError(400, "dentistId, serviceId, and date are required");
   }
-  if (toDateKey(date) < getDateKeyInTimeZone()) {
-    throw new ApiError(400, "Appointment date cannot be in the past");
-  }
-
-  const context = await loadScheduleContext({
-    dentistId,
-    serviceId,
-    appointmentDate: date,
-    excludeAppointmentId,
-  });
-  // Check if dentist is on leave for this date
-  const leaveBlock = await DentistLeave.findOne({
-    dentistId,
-    startDate: { $lte: context.range.end },
-    endDate: { $gte: context.range.start },
-  }).select("reason startDate endDate");
-
-  if (leaveBlock) {
-    return res.json({
-      success: true,
-      data: {
-        date: context.range.key,
-        slots: [],
-        duration: context.service.duration,
-        schedule: getSchedule(context.profile),
-        leaveBlock: {
-          reason: leaveBlock.reason,
-          startDate: leaveBlock.startDate,
-          endDate: leaveBlock.endDate,
-        },
-      },
-    });
-  }
-
-  const slots = buildAvailableSlots({
-    profile: context.profile,
-    date,
-    duration: context.service.duration,
-    appointments: context.appointments,
-  });
-
-  res.json({
-    success: true,
-    data: {
-      date: context.range.key,
-      slots,
-      duration: context.service.duration,
-      schedule: getSchedule(context.profile),
-    },
-  });
+  const context = await loadScheduleContext({ dentistId, serviceId, appointmentDate: date });
+  res.json({ success: true, data: availabilityResponse(context) });
 });
 
 // @desc    Create appointment (patient)
@@ -159,9 +157,6 @@ const createAppointment = asyncHandler(async (req, res) => {
       400,
       "patientId is required when admin creates an appointment",
     );
-  if (toDateKey(appointmentDate) < getDateKeyInTimeZone()) {
-    throw new ApiError(400, "Appointment date cannot be in the past");
-  }
   if (req.user.role === "admin") {
     const patient = await User.findOne({
       _id: patientId,
@@ -176,36 +171,18 @@ const createAppointment = asyncHandler(async (req, res) => {
     serviceId,
     appointmentDate,
   });
-  assertSlotAvailable({
-    profile: context.profile,
-    service: context.service,
-    appointments: context.appointments,
-    date: context.range.key,
-    time: appointmentTime,
-  });
+  assertSlotAvailable(context, appointmentTime);
 
-  // Block creation if dentist is on leave
-  const activeLeave = await DentistLeave.findOne({
-    dentistId,
-    startDate: { $lte: context.range.end },
-    endDate: { $gte: context.range.start },
-  });
-  if (activeLeave) {
-    throw new ApiError(
-      409,
-      "Dokter sedang tidak praktek pada tanggal tersebut",
-    );
-  }
-
-  const appt = await Appointment.create({
+  const appt = await writeBooking(() => Appointment.create({
     patientId,
     dentistId,
     serviceId,
     appointmentDate: context.range.start,
     appointmentTime,
+    ...bookingReservation(context.range.key, appointmentTime, context.duration),
     complaint,
     status: "pending",
-  });
+  }));
 
   res.status(201).json({ success: true, data: appt });
 });
@@ -250,6 +227,12 @@ const listAppointments = asyncHandler(async (req, res) => {
 // @route   GET /api/appointments/my-appointments
 const myAppointments = asyncHandler(async (req, res) => {
   const filter = { patientId: req.user._id };
+  if (req.query.status !== undefined) {
+    if (!Appointment.APPOINTMENT_STATUSES.includes(req.query.status)) {
+      throw new ApiError(400, "Status appointment tidak valid");
+    }
+    filter.status = req.query.status;
+  }
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
   const skip = (page - 1) * limit;
@@ -258,7 +241,7 @@ const myAppointments = asyncHandler(async (req, res) => {
   const appts = await Appointment.find(filter)
     .populate("dentistId", "name email avatar")
     .populate("serviceId", "title slug duration priceRange")
-    .sort({ appointmentDate: -1, appointmentTime: -1 })
+    .sort({ appointmentDate: -1, appointmentTime: -1, _id: -1 })
     .skip(skip)
     .limit(limit);
   res.json({
@@ -332,15 +315,58 @@ const updateStatus = asyncHandler(async (req, res) => {
     throw new ApiError(403, "Only admin or assigned dentist can update clinical notes");
   }
 
-  appt.status = status;
+  const updates = { status };
   if (perms.isAdmin || perms.isAssignedDentist) {
-    if (diagnosis !== undefined) appt.diagnosis = diagnosis;
-    if (treatmentNotes !== undefined) appt.treatmentNotes = treatmentNotes;
-    if (recommendation !== undefined) appt.recommendation = recommendation;
+    if (diagnosis !== undefined) updates.diagnosis = diagnosis;
+    if (treatmentNotes !== undefined) updates.treatmentNotes = treatmentNotes;
+    if (recommendation !== undefined) updates.recommendation = recommendation;
   }
 
-  await appt.save();
-  res.json({ success: true, data: appt });
+  const updated = await Appointment.findOneAndUpdate(
+    { _id: appt._id, status: appt.status },
+    { $set: updates },
+    { new: true, runValidators: true },
+  );
+  if (!updated) throw new ApiError(409, "Status appointment telah berubah. Muat ulang dan coba lagi.");
+  res.json({ success: true, data: updated });
+});
+
+const findReschedulableAppointment = async (id, user) => {
+  const appt = await Appointment.findById(id);
+  if (!appt) throw new ApiError(404, "Appointment not found");
+
+  const isAdmin = user.role === "admin";
+  const isDentist =
+    user.role === "dentist" &&
+    appt.dentistId.toString() === user._id.toString();
+  if (!isAdmin && !isDentist) {
+    throw new ApiError(
+      403,
+      "Only admin or the assigned dentist can reschedule",
+    );
+  }
+  if (!Appointment.BOOKING_STATUSES.includes(appt.status)) {
+    throw new ApiError(
+      400,
+      "Only pending or confirmed appointments can be rescheduled",
+    );
+  }
+  return appt;
+};
+
+const loadRescheduleContext = (appt, appointmentDate) =>
+  loadScheduleContext({
+    dentistId: appt.dentistId,
+    serviceId: appt.serviceId,
+    appointmentDate,
+    excludeAppointmentId: appt._id,
+    durationMinutes: appt.durationMinutes,
+  });
+
+const getRescheduleAvailability = asyncHandler(async (req, res) => {
+  const appt = await findReschedulableAppointment(req.params.id, req.user);
+  const context = await loadRescheduleContext(appt, req.query.date);
+  res.json({ success: true, data: availabilityResponse(context) });
 });
 
 // @desc    Reschedule appointment (admin or assigned dentist)
@@ -351,51 +377,31 @@ const rescheduleAppointment = asyncHandler(async (req, res) => {
     throw new ApiError(400, "appointmentDate and appointmentTime are required");
   }
 
-  const appt = await Appointment.findById(req.params.id);
-  if (!appt) throw new ApiError(404, "Appointment not found");
+  const appt = await findReschedulableAppointment(req.params.id, req.user);
+  const context = await loadRescheduleContext(appt, appointmentDate);
+  assertSlotAvailable(context, appointmentTime);
 
-  const isAdmin = req.user.role === "admin";
-  const isDentist =
-    req.user.role === "dentist" &&
-    appt.dentistId.toString() === req.user._id.toString();
-  if (!isAdmin && !isDentist) {
-    throw new ApiError(
-      403,
-      "Only admin or the assigned dentist can reschedule",
-    );
-  }
-  if (!["pending", "confirmed"].includes(appt.status)) {
-    throw new ApiError(
-      400,
-      "Only pending or confirmed appointments can be rescheduled",
-    );
-  }
-
-  if (toDateKey(appointmentDate) < getDateKeyInTimeZone()) {
-    throw new ApiError(400, "New date cannot be in the past");
-  }
-  const context = await loadScheduleContext({
-    dentistId: appt.dentistId,
-    serviceId: appt.serviceId,
-    appointmentDate,
-    excludeAppointmentId: appt._id,
-  });
-  assertSlotAvailable({
-    profile: context.profile,
-    service: context.service,
-    appointments: context.appointments,
-    date: context.range.key,
-    time: appointmentTime,
-  });
-
-  appt.appointmentDate = context.range.start;
-  appt.appointmentTime = appointmentTime;
-  appt.reminderSentAt = null;
-  appt.reminderLastAttemptAt = null;
-  appt.reminderError = "";
-  await appt.save();
-
-  res.json({ success: true, data: appt });
+  const updated = await writeBooking(() => Appointment.findOneAndUpdate(
+    {
+      _id: appt._id,
+      status: appt.status,
+      appointmentDate: appt.appointmentDate,
+      appointmentTime: appt.appointmentTime,
+    },
+    {
+      $set: {
+        appointmentDate: context.range.start,
+        appointmentTime,
+        ...bookingReservation(context.range.key, appointmentTime, context.duration),
+        reminderSentAt: null,
+        reminderLastAttemptAt: null,
+        reminderError: "",
+      },
+    },
+    { new: true, runValidators: true },
+  ));
+  if (!updated) throw new ApiError(409, "Jadwal appointment telah berubah. Muat ulang dan coba lagi.");
+  res.json({ success: true, data: updated });
 });
 
 // @desc    Delete appointment (admin)
@@ -574,4 +580,5 @@ module.exports = {
   getPatientOdontogram,
   triggerReminderJob,
   getAvailability,
+  getRescheduleAvailability,
 };
