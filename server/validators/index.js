@@ -52,7 +52,9 @@ const validateArticle = (req, _res, next) => {
 
 const validateTestimonial = (req, _res, next) => {
   const { appointmentId, rating, message } = req.body;
-  if (!isObjectIdOrHexString(appointmentId)) throw new ApiError(400, 'Pilih kunjungan yang valid');
+  if (appointmentId !== undefined && !isObjectIdOrHexString(appointmentId)) {
+    throw new ApiError(400, 'Pilih kunjungan yang valid');
+  }
   if (!isNonEmpty(message)) throw new ApiError(400, 'message is required');
   if (message.trim().length > 500) throw new ApiError(400, 'Pesan testimoni maksimal 500 karakter');
   const r = Number(rating);

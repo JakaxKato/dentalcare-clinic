@@ -73,7 +73,7 @@ const request = async (path, { user, method = 'GET', body } = {}) => {
 
 const review = { rating: 5, message: 'Proses booking mudah.' };
 
-test('only a patient with a completed visit can submit a testimonial', async (t) => {
+test('a testimonial linked to a visit requires a completed visit owned by the patient', async (t) => {
   if (!server) return t.skip('MongoDB unavailable');
   const { patient, completed, pending, other } = await createVisits();
 
@@ -89,6 +89,58 @@ test('only a patient with a completed visit can submit a testimonial', async (t)
   assert.equal((await submit(completed._id, patient)).status, 201);
   const after = await request('/eligible-appointments', { user: patient });
   assert.deepEqual(after.json.data, []);
+});
+
+test('a patient with no visits can submit a general testimonial for moderation', async (t) => {
+  if (!server) return t.skip('MongoDB unavailable');
+  const [patient, dentist, admin] = await Promise.all([
+    createUser('new-patient', 'patient'),
+    createUser('dentist', 'dentist'),
+    createUser('admin', 'admin'),
+  ]);
+  const submit = (user, body = review) => request('', { user, method: 'POST', body });
+  assert.equal((await submit(undefined)).status, 401);
+  assert.equal((await submit(dentist)).status, 403);
+  assert.equal((await submit(patient, { ...review, appointmentId: 'invalid' })).status, 400);
+
+  const before = await request('/my-testimonials', { user: patient });
+  assert.equal(before.json.canSubmitGeneral, true);
+  assert.deepEqual((await request('/eligible-appointments', { user: patient })).json.data, []);
+
+  const created = await submit(patient);
+  assert.equal(created.status, 201);
+  assert.equal(created.json.data.isApproved, false);
+  assert.equal(created.json.data.appointmentId, undefined);
+
+  const after = await request('/my-testimonials', { user: patient });
+  assert.equal(after.json.canSubmitGeneral, false);
+  assert.deepEqual(after.json.data.map((item) => item._id), [created.json.data._id]);
+  assert.deepEqual((await request('')).json.data, []);
+
+  const path = `/${created.json.data._id}/approve`;
+  assert.equal((await request(path, { user: admin, method: 'PUT' })).status, 200);
+  const approved = (await request('')).json.data[0];
+  assert.equal(approved.verifiedVisit, false);
+  assert.equal(approved.patientId, undefined);
+  assert.equal(approved.appointmentId, undefined);
+});
+
+test('each patient can keep one general testimonial, including existing unlinked reviews', async (t) => {
+  if (!server) return t.skip('MongoDB unavailable');
+  const patient = await createUser('patient', 'patient');
+  const submit = () => request('', { user: patient, method: 'POST', body: review });
+  const results = await Promise.all([submit(), submit()]);
+  assert.deepEqual(results.map(({ status }) => status).sort(), [201, 409]);
+  const created = results.find(({ status }) => status === 201).json.data;
+  assert.equal(await Testimonial.countDocuments({ patientId: patient._id }), 1);
+
+  // A patient may retract a pending review and submit a replacement.
+  assert.equal((await request(`/${created._id}`, { user: patient, method: 'DELETE' })).status, 200);
+  assert.equal((await request('/my-testimonials', { user: patient })).json.canSubmitGeneral, true);
+
+  await Testimonial.create({ ...review, patientId: patient._id, patientName: patient.name });
+  assert.equal((await request('/my-testimonials', { user: patient })).json.canSubmitGeneral, false);
+  assert.equal((await submit()).status, 409);
 });
 
 test('simultaneous reviews of one visit create one testimonial before moderation', async (t) => {

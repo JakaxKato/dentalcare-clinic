@@ -546,14 +546,15 @@ paths:
         '200': { description: Testimoni disetujui dan status verifiedVisit tanpa ID pasien atau kunjungan }
     post:
       tags: [Testimonials]
-      summary: Tulis testimoni untuk kunjungan sendiri yang sudah selesai
+      summary: Tulis testimoni umum atau testimoni kunjungan sendiri yang sudah selesai
+      description: Pasien dapat mengirim satu testimoni umum. Isi appointmentId untuk mengulas kunjungan selesai dan mendapat tanda verifikasi.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [appointmentId, rating, message]
+              required: [rating, message]
               properties:
                 appointmentId: { type: string }
                 rating: { type: integer, minimum: 1, maximum: 5 }
@@ -561,7 +562,14 @@ paths:
       responses:
         '201': { description: Menunggu moderasi admin }
         '404': { description: Kunjungan selesai milik pasien tidak ditemukan }
-        '409': { description: Kunjungan ini sudah memiliki testimoni }
+        '409': { description: Testimoni umum atau testimoni untuk kunjungan ini sudah ada }
+
+  /api/testimonials/my-testimonials:
+    get:
+      tags: [Testimonials]
+      summary: Riwayat testimoni milik pasien
+      responses:
+        '200': { description: Daftar testimoni dan nilai canSubmitGeneral }
 
   /api/testimonials/eligible-appointments:
     get:

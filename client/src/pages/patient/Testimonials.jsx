@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
@@ -8,6 +8,8 @@ import { testimonialService } from '../../services';
 import { useToast } from '../../context/ToastContext';
 import { extractMessage } from '../../services/api';
 import { formatDate, formatDateTime } from '../../utils/format';
+
+const GENERAL_REVIEW = 'general';
 
 const StarPicker = ({ value, onChange }) => (
   <div className="flex gap-1">
@@ -46,7 +48,8 @@ const PatientTestimonials = () => {
   const initialVisitId = /^[a-f0-9]{24}$/i.test(requestedVisit) ? requestedVisit : '';
   const [items, setItems] = useState([]);
   const [visits, setVisits] = useState([]);
-  const [visitId, setVisitId] = useState('');
+  const [canSubmitGeneral, setCanSubmitGeneral] = useState(null);
+  const [selection, setSelection] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -62,16 +65,24 @@ const PatientTestimonials = () => {
     setLoadError('');
     Promise.all([testimonialService.mine(), testimonialService.eligibleAppointments()])
       .then(async ([history, eligible]) => {
+        if (!Array.isArray(history?.data) || !Array.isArray(eligible)) {
+          throw new Error('Respons testimoni tidak valid. Coba lagi.');
+        }
+        const generalAvailable = history.canSubmitGeneral ?? null;
         if (initialVisitId && !eligible.some((visit) => visit._id === initialVisitId)) {
           const requested = await testimonialService.eligibleAppointments({ appointmentId: initialVisitId });
           eligible = [...eligible, ...requested];
         }
         if (!active) return;
-        setItems(history);
+        setItems(history.data);
         setVisits(eligible);
-        setVisitId((current) => {
+        setCanSubmitGeneral(generalAvailable);
+        setSelection((current) => {
+          if (current === GENERAL_REVIEW && generalAvailable) return current;
           if (eligible.some((visit) => visit._id === current)) return current;
           if (eligible.some((visit) => visit._id === initialVisitId)) return initialVisitId;
+          if (!eligible.length && generalAvailable) return GENERAL_REVIEW;
+          if (eligible.length === 1 && !generalAvailable) return eligible[0]._id;
           return '';
         });
         setLoading(false);
@@ -84,14 +95,21 @@ const PatientTestimonials = () => {
     return () => { active = false; };
   }, [initialVisitId, revision]);
 
+  const isGeneral = selection === GENERAL_REVIEW;
+  const hasSelection = isGeneral ? canSubmitGeneral : visits.some((visit) => visit._id === selection);
+
   const submit = async (e) => {
     e.preventDefault();
-    if (!visitId) return toast.error('Pilih kunjungan yang ingin Anda ulas');
+    if (!hasSelection) return toast.error('Pilih jenis testimoni');
     if (!message.trim()) return toast.error('Pesan testimoni tidak boleh kosong');
     if (rating < 1 || rating > 5) return toast.error('Rating harus 1-5');
     setSubmitting(true);
     try {
-      await testimonialService.create({ appointmentId: visitId, rating, message: message.trim() });
+      await testimonialService.create({
+        ...(isGeneral ? {} : { appointmentId: selection }),
+        rating,
+        message: message.trim(),
+      });
       toast.success('Terima kasih! Testimoni Anda menunggu persetujuan admin.');
       setMessage('');
       setRating(5);
@@ -112,6 +130,7 @@ const PatientTestimonials = () => {
       load();
     } catch (err) {
       toast.error(extractMessage(err));
+      if (err.response?.status === 409) load();
     }
   };
 
@@ -131,36 +150,41 @@ const PatientTestimonials = () => {
         </div>
       )}
 
-      {!loading && !loadError && visits.length > 0 && (
+      {!loading && !loadError && (canSubmitGeneral || visits.length > 0) && (
         <form onSubmit={submit} className="card p-6 space-y-4">
-          <h3 className="font-semibold">Beri Testimoni Baru</h3>
-          <div>
-            <label htmlFor="testimonial-visit" className="label">Kunjungan selesai</label>
-            <select
-              id="testimonial-visit"
-              className="input"
-              required
-              value={visitId}
-              disabled={submitting}
-              onChange={(e) => setVisitId(e.target.value)}
-            >
-              <option value="">Pilih kunjungan</option>
-              {visits.map((visit) => (
-                <option key={visit._id} value={visit._id}>
-                  {visit.serviceId?.title || 'Kunjungan'} · {formatDateTime(visit.appointmentDate, visit.appointmentTime)}
-                  {visit.dentistId?.name && ` · ${visit.dentistId.name}`}
-                </option>
-              ))}
-            </select>
-          </div>
+          <h3 className="font-semibold">{visits.length ? 'Beri Testimoni Baru' : 'Tulis Testimoni Umum'}</h3>
+          {visits.length > 0 && (
+            <div>
+              <label htmlFor="testimonial-visit" className="label">Jenis testimoni</label>
+              <select
+                id="testimonial-visit"
+                className="input"
+                required
+                value={selection}
+                disabled={submitting}
+                onChange={(e) => setSelection(e.target.value)}
+              >
+                <option value="">Pilih jenis testimoni</option>
+                {canSubmitGeneral && <option value={GENERAL_REVIEW}>Testimoni umum</option>}
+                {visits.map((visit) => (
+                  <option key={visit._id} value={visit._id}>
+                    {visit.serviceId?.title || 'Kunjungan'} · {formatDateTime(visit.appointmentDate, visit.appointmentTime)}
+                    {visit.dentistId?.name && ` · ${visit.dentistId.name}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <fieldset>
             <legend className="label">Rating</legend>
             <StarPicker value={rating} onChange={setRating} />
           </fieldset>
           <Textarea
+            id="testimonial-message"
             label="Pesan"
-            placeholder="Ceritakan pengalaman Anda di klinik..."
+            placeholder={isGeneral ? 'Ceritakan pengalaman Anda menggunakan website atau melakukan booking...' : 'Ceritakan pengalaman kunjungan Anda...'}
             rows={5}
+            required
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             maxLength={500}
@@ -169,13 +193,17 @@ const PatientTestimonials = () => {
           <p className="text-xs text-stone-500">
             Nama akun dan testimoni akan tampil setelah disetujui. Hindari menulis detail medis.
           </p>
-          <button type="submit" disabled={submitting || !visitId} className="btn-primary">
+          <button type="submit" disabled={submitting || !hasSelection} className="btn-primary">
             {submitting ? 'Mengirim...' : 'Kirim Testimoni'}
           </button>
         </form>
       )}
-      {!loading && !loadError && visits.length === 0 && (
-        <p className="card p-4 text-sm text-stone-500">Anda bisa memberi satu testimoni untuk setiap kunjungan yang selesai.</p>
+      {!loading && !loadError && !canSubmitGeneral && visits.length === 0 && (
+        <div className="card p-4 space-y-2 text-sm">
+          {canSubmitGeneral === false && <p>Testimoni umum Anda sudah tercatat.</p>}
+          <p>Anda bisa mengulas setiap kunjungan setelah statusnya Selesai.</p>
+          <Link to="/patient/appointments" className="font-medium text-brand-700 dark:text-brand-400 hover:underline">Lihat riwayat appointment</Link>
+        </div>
       )}
 
       {!loadError && <div>

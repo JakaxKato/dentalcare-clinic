@@ -32,9 +32,11 @@ const listAdminTestimonials = listTestimonials(false);
 // @route   GET /api/testimonials/my-testimonials
 const listMyTestimonials = asyncHandler(async (req, res) => {
   const items = await Testimonial.find({ patientId: req.user._id })
-    .sort({ createdAt: -1 })
-    .populate('appointmentId', 'appointmentDate appointmentTime');
-  res.json({ success: true, count: items.length, data: items });
+    .sort({ createdAt: -1 });
+  // Check links before population so a deleted visit does not count as a general review.
+  const canSubmitGeneral = !items.some((item) => !item.appointmentId);
+  await Testimonial.populate(items, { path: 'appointmentId', select: 'appointmentDate appointmentTime' });
+  res.json({ success: true, count: items.length, canSubmitGeneral, data: items });
 });
 
 // @desc    Completed visits owned by this patient that have no testimonial yet
@@ -59,22 +61,27 @@ const listEligibleAppointments = asyncHandler(async (req, res) => {
   res.json({ success: true, data: visits });
 });
 
-// @desc    Submit one testimonial per completed visit, pending admin moderation
+const duplicateGeneralReview = () => new ApiError(409, 'Anda sudah mengirim testimoni umum.');
+
+// @desc    Submit a general or completed-visit testimonial for moderation
 // @route   POST /api/testimonials
 const createTestimonial = asyncHandler(async (req, res) => {
   const { appointmentId, rating, message } = req.body;
-  const eligible = await Appointment.exists({
-    _id: appointmentId,
-    patientId: req.user._id,
-    status: 'completed',
-  });
-  if (!eligible) throw new ApiError(404, 'Kunjungan selesai tidak ditemukan');
+  const patientId = req.user._id;
+  const generalFeedback = appointmentId === undefined;
+  if (generalFeedback) {
+    // Unlinked testimonials from before this feature also count toward the limit.
+    if (await Testimonial.exists({ patientId, appointmentId: null })) throw duplicateGeneralReview();
+  } else if (!await Appointment.exists({ _id: appointmentId, patientId, status: 'completed' })) {
+    throw new ApiError(404, 'Kunjungan selesai tidak ditemukan');
+  }
 
   let item;
   try {
     item = await Testimonial.create({
       appointmentId,
-      patientId: req.user._id,
+      generalFeedback,
+      patientId,
       patientName: req.user.name,
       rating,
       message,
@@ -84,6 +91,7 @@ const createTestimonial = asyncHandler(async (req, res) => {
     if (err.code === 11000 && err.keyPattern?.appointmentId) {
       throw new ApiError(409, 'Kunjungan ini sudah memiliki testimoni');
     }
+    if (err.code === 11000 && err.keyPattern?.patientId) throw duplicateGeneralReview();
     throw err;
   }
   res.status(201).json({

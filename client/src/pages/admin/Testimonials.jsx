@@ -106,6 +106,7 @@ const AdminTestimonials = () => {
                   <p className="font-semibold">{t.patientName}</p>
                   <StarRow rating={t.rating} />
                   {t.appointmentId && <p className="text-xs text-stone-500 mt-1">Kunjungan terverifikasi</p>}
+                  {t.generalFeedback && <p className="text-xs text-stone-500 mt-1">Testimoni umum</p>}
                 </div>
                 <span className={`badge ${t.isApproved ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
                   {t.isApproved ? 'Disetujui' : 'Menunggu persetujuan'}

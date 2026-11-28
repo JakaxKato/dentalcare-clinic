@@ -43,7 +43,7 @@ smiledental.my.id
 ## Fitur Utama
 
 - **Public website:** landing page, layanan, dokter, artikel, testimoni, kontak, FAQ, dan booking.
-- **Pasien:** registrasi/login, booking, riwayat appointment, unduh jadwal kalender, profil, rekam medis, odontogram read-only, resep, invoice, DP, dan testimoni dari kunjungan selesai.
+- **Pasien:** registrasi/login, booking, riwayat appointment, unduh jadwal kalender, profil, rekam medis, odontogram read-only, resep, invoice, DP, testimoni umum, dan testimoni kunjungan terverifikasi.
 - **Dokter gigi:** dashboard appointment, diagnosis, treatment notes, odontogram, resep, invoice, jadwal, dan cuti.
 - **Admin klinik:** statistik, kelola pasien, dokter, layanan, appointment, artikel dan clinic settings, moderasi testimoni, serta laporan CSV.
 - **Clinical workflow:** validasi status appointment, reservasi jadwal atomik di MongoDB, rekam medis, odontogram FDI 32 gigi, resep multi-item, dan PDF invoice.

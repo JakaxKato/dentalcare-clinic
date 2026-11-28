@@ -75,7 +75,7 @@ export const testimonialService = {
     api.get("/testimonials", { params }).then((r) => r.data.data),
   listForModeration: (params = {}) =>
     api.get("/testimonials/admin", { params }).then((r) => r.data),
-  mine: () => api.get("/testimonials/my-testimonials").then((r) => r.data.data),
+  mine: () => api.get("/testimonials/my-testimonials").then((r) => r.data),
   eligibleAppointments: (params = {}) =>
     api.get("/testimonials/eligible-appointments", { params }).then((r) => r.data.data),
   create: (data) => api.post("/testimonials", data).then((r) => r.data.data),
