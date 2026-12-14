@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useClinic } from "../../context/ClinicContext";
 import { CLINIC } from "../../config/clinic";
@@ -20,6 +20,7 @@ const Navbar = () => {
   const { user, logout } = useAuth();
   const { settings } = useClinic();
   const [open, setOpen] = useState(false);
+  const menuButton = useRef(null);
   const navigate = useNavigate();
 
   const brandName = settings.clinicName || CLINIC.shortName;
@@ -38,38 +39,49 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/60 bg-white/[0.85] shadow-sm shadow-stone-900/[0.04] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/[0.88]">
-      <div className="container-app flex h-[68px] items-center justify-between">
+    <header
+      className="sticky top-0 z-40 border-b border-stone-900/5 bg-white/95 backdrop-blur-lg dark:border-white/10 dark:bg-stone-950/95"
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          menuButton.current?.focus();
+        }
+      }}
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <div className="container-app flex h-16 items-center justify-between gap-3 lg:h-[76px]">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5 shrink-0">
+        <Link to="/" onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-2.5">
           {logo ? (
             <img
               src={logo}
-              alt={brandName}
+              alt=""
               className="h-8 w-auto object-contain"
             />
           ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-stone-950 shadow-sm shadow-brand-700/20">
-              <ToothIcon className="w-4.5 h-4.5" strokeWidth={2.2} />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-stone-950 dark:!text-black">
+              <ToothIcon className="h-6 w-6" strokeWidth={1.9} />
             </div>
           )}
-          <span className="text-base font-bold text-stone-950 dark:text-stone-50">
+          <span className="truncate text-xl font-semibold tracking-[-0.045em] text-stone-950 dark:text-stone-50 xl:text-[1.4rem]">
             {brandName}
           </span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-0.5">
+        <nav aria-label="Navigasi utama" className="hidden items-center gap-5 lg:flex xl:gap-8">
           {links.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               end={l.to === "/"}
               className={({ isActive }) =>
-                `relative px-3.5 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
+                `relative py-2 text-sm font-medium transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-brand-600 after:transition-transform after:duration-300 xl:text-[15px] ${
                   isActive
-                    ? "text-brand-700 font-semibold dark:text-brand-400"
-                    : "text-stone-500 hover:text-stone-900 hover:bg-stone-100/70 dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/60"
+                    ? "text-stone-950 dark:text-stone-50"
+                    : "text-stone-600 after:scale-x-0 hover:after:scale-x-100 dark:text-stone-300"
                 }`
               }
             >
@@ -79,8 +91,8 @@ const Navbar = () => {
         </nav>
 
         {/* Desktop CTA */}
-        <div className="hidden lg:flex items-center gap-2.5">
-          <ThemeToggle />
+        <div className="hidden shrink-0 items-center gap-4 lg:flex xl:gap-6">
+          <ThemeToggle className="!rounded-full !border-transparent !bg-transparent hover:!bg-brand-500/10" />
           {user ? (
             <>
               <Link
@@ -104,30 +116,36 @@ const Navbar = () => {
               >
                 Masuk
               </Link>
-              <Link to="/appointment" className="btn-primary text-sm px-5 py-2">
-                Book Sekarang
+              <Link to="/appointment" className="btn-primary group dark:!text-black">
+                Buat Janji <ArrowUpRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </>
           )}
         </div>
 
         {/* Mobile hamburger */}
-        <button
-          onClick={() => setOpen((v) => !v)}
-          className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 lg:hidden transition-colors"
-          aria-label="Toggle menu"
-        >
-          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          <Link to="/appointment" onClick={() => setOpen(false)} className="btn-primary px-3 text-xs sm:px-5 sm:text-sm dark:!text-black">
+            Buat Janji
+          </Link>
+          <button
+            ref={menuButton}
+            onClick={() => setOpen((v) => !v)}
+            className="rounded-lg p-2 text-stone-600 transition-colors hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+            aria-label={open ? "Tutup menu" : "Buka menu"}
+            aria-expanded={open}
+            aria-controls={open ? "public-menu" : undefined}
+          >
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu */}
-      <div
-        className={`border-t border-stone-100 bg-white/[0.98] backdrop-blur-xl lg:hidden dark:border-stone-800 dark:bg-stone-950/[0.98] transition-all duration-300 ${
-          open
-            ? "max-h-screen opacity-100"
-            : "max-h-0 opacity-0 overflow-hidden"
-        }`}
+      {open && <nav
+        aria-label="Navigasi seluler"
+        id="public-menu"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] animate-fade-in overflow-y-auto border-t border-stone-100 bg-white shadow-lg lg:hidden dark:border-stone-800 dark:bg-stone-950"
       >
         <div className="container-app py-3 flex flex-col gap-0.5">
           {links.map((l) => (
@@ -139,7 +157,7 @@ const Navbar = () => {
               className={({ isActive }) =>
                 `rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? "text-brand-700 bg-brand-50 font-semibold dark:text-brand-400 dark:bg-brand-950/30"
+                    ? "text-brand-900 bg-brand-50 font-semibold dark:text-brand-400 dark:bg-brand-900/30"
                     : "text-stone-600 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
                 }`
               }
@@ -169,26 +187,17 @@ const Navbar = () => {
                 </button>
               </>
             ) : (
-              <>
-                <Link
-                  onClick={() => setOpen(false)}
-                  to="/login"
-                  className="btn-secondary text-sm"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  onClick={() => setOpen(false)}
-                  to="/appointment"
-                  className="btn-primary text-sm"
-                >
-                  Book Appointment
-                </Link>
-              </>
+              <Link
+                onClick={() => setOpen(false)}
+                to="/login"
+                className="btn-secondary text-sm"
+              >
+                Masuk
+              </Link>
             )}
           </div>
         </div>
-      </div>
+      </nav>}
     </header>
   );
 };

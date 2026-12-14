@@ -1,465 +1,258 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Navigation, Pagination } from "swiper/modules";
-import {
-  CalendarCheck,
-  MessageCircle,
-  Stethoscope,
-  Sparkles,
-  Clock,
-  HeartHandshake,
-  ShieldCheck,
-  Star,
-  ArrowRight,
-  Image as ImageIcon,
-} from "lucide-react";
-import ServiceCard from "../../components/cards/ServiceCard";
-import DentistCard from "../../components/cards/DentistCard";
-import ArticleCard from "../../components/cards/ArticleCard";
-import { CardGridSkeleton } from "../../components/common/Skeleton";
-import {
-  serviceService,
-  dentistService,
-  articleService,
-  testimonialService,
-} from "../../services";
+import { ArrowRight, ArrowUpRight, BadgeCheck, MessageCircle, Star } from "lucide-react";
+import { serviceService, dentistService, articleService, testimonialService } from "../../services";
 import { CLINIC } from "../../config/clinic";
 import { useClinic } from "../../context/ClinicContext";
+import { formatDateShort, formatPriceRange } from "../../utils/format";
+import consultation from "../../assets/home/konsultasi.webp";
+import reception from "../../assets/home/studio.webp";
+import Skeleton from "../../components/common/Skeleton";
+import HomeHero, { BookingLink, SlideControls } from "./HomeHero";
+import "@fontsource/newsreader/latin-400-italic.css";
+import "./Home.css";
 
-const HERO_SLIDES = [
-  {
-    src: "https://images.unsplash.com/photo-1606811971618-4486d14f3f99?w=1200&q=80",
-    alt: "Suasana ruang praktek dokter gigi modern",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=1200&q=80",
-    alt: "Pemeriksaan gigi dengan peralatan digital",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=1200&q=80",
-    alt: "Dokter gigi tersenyum bersama pasien anak",
-  },
-];
+// Each section renders as soon as its own request finishes.
+const fetchServices = () => serviceService.list(true);
+const fetchArticles = () => articleService.list({ limit: 3 });
+const fetchTestimonials = () => testimonialService.list({ limit: 8 });
 
-const GALLERY_IMAGES = [
-  "https://images.unsplash.com/photo-1588776813677-77aaf5595b83?w=900&q=80",
-  "https://images.unsplash.com/photo-1606811841689-23dfddce3e95?w=900&q=80",
-  "https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=900&q=80",
-  "https://images.unsplash.com/photo-1629909615184-74f495363b67?w=900&q=80",
-  "https://images.unsplash.com/photo-1551601651-2a8555f1a136?w=900&q=80",
-  "https://images.unsplash.com/photo-1571772996211-2f02c9727629?w=900&q=80",
-];
+function useCollection(fetchList) {
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let active = true;
+    fetchList()
+      .then((data) => {
+        if (active) setItems(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (active) setItems([]);
+      });
+    return () => { active = false; };
+  }, [fetchList]);
+  return items;
+}
 
-const Hero = () => {
-  const { settings } = useClinic();
-  const clinicName = settings.clinicName || CLINIC.name;
+function Reveal({ children, className = "" }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("home-visible");
+        observer.disconnect();
+      }
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className={className}>{children}</div>;
+}
 
+function SectionLink({ to, children }) {
   return (
-    <section className="relative isolate overflow-hidden">
-      <div className="container-app grid items-center gap-12 py-14 lg:grid-cols-2 lg:py-20">
+    <Link to={to} className="home-link border-b border-brand-500 pb-1">
+      {children} <ArrowRight size={18} aria-hidden="true" />
+    </Link>
+  );
+}
+
+function ListSkeleton({ count }) {
+  return (
+    <div role="status" aria-label="Memuat data" className="space-y-3">
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} className="h-16 dark:bg-stone-800" />
+      ))}
+    </div>
+  );
+}
+
+function Services() {
+  const services = useCollection(fetchServices);
+  return (
+    <section id="layanan" className="container-app home-section scroll-mt-16">
+      <div className="grid items-center gap-8 md:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+        <Reveal className="overflow-hidden rounded-3xl">
+          <img className="aspect-[5/4] w-full object-cover md:aspect-[4/5]" src={consultation}
+            alt="Ilustrasi dokter gigi memperlihatkan model gigi kepada anak" loading="lazy" />
+        </Reveal>
         <div>
-          <span className="section-kicker mb-5">
-            {settings.tagline || CLINIC.tagline}
-          </span>
-          <h1 className="animate-fade-up max-w-3xl text-4xl leading-[1.03] text-stone-950 md:text-6xl lg:text-7xl">
-            Senyum sehat yang terasa{" "}
-            <span className="text-brand-700">
-              hangat, tenang, dan percaya diri
-            </span>
-            .
-          </h1>
-          <p className="animate-fade-up delay-75 mt-6 max-w-xl text-lg leading-relaxed text-stone-600">
-            {clinicName} menggabungkan teknologi modern, dokter berpengalaman,
-            dan proses booking yang ringan untuk keluarga Anda.
-          </p>
-          <div className="animate-fade-up delay-150 mt-8 flex flex-wrap gap-3">
-            <Link to="/appointment" className="btn-primary">
-              <CalendarCheck className="h-5 w-5" /> Book Appointment
-            </Link>
-            <Link to="/services" className="btn-secondary">
-              Lihat Layanan
-            </Link>
-          </div>
-          <div className="mt-10 flex divide-x divide-stone-200 dark:divide-stone-700">
-            {[
-              { v: CLINIC.stats.years, l: "Tahun pengalaman" },
-              { v: CLINIC.stats.patients, l: "Pasien puas" },
-              { v: CLINIC.stats.rating, l: "Rating Google" },
-            ].map((s, i) => (
-              <div
-                key={s.l}
-                className={`${i === 0 ? "pr-6" : "px-6"} flex flex-col`}
-              >
-                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50 tabular">
-                  {s.v}
-                </p>
-                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                  {s.l}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative">
-          {/* Blobs behind hero image */}
-          <div className="bg-blob bg-blob-amber w-80 h-80 -top-10 -right-10" />
-          <div className="bg-blob bg-blob-warm w-56 h-56 -bottom-6 -left-6" />
-
-          <div className="relative overflow-hidden rounded-[2rem] border border-white bg-brand-100 shadow-2xl shadow-stone-900/10">
-            <div className="aspect-[4/5]">
-              <img
-                src={HERO_SLIDES[0].src}
-                alt={HERO_SLIDES[0].alt}
-                className="h-full w-full object-cover"
-                loading="eager"
-              />
-            </div>
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-brand-900/18 via-transparent to-white/8" />
-          </div>
-          <div className="absolute -bottom-5 left-4 z-10 flex max-w-[240px] items-center gap-3 rounded-2xl border border-white/40 bg-white/50 backdrop-blur-md shadow-lg shadow-stone-900/10 p-4 lg:-left-8 dark:bg-stone-900/50 dark:border-white/10">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-200 text-brand-800">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                Standar perawatan
-              </p>
-              <p className="text-sm font-bold text-stone-950 dark:text-stone-50">
-                Dokter berlisensi PDGI
-              </p>
-            </div>
-          </div>
+          <Reveal>
+            <p className="home-label">Layanan kami</p>
+            <h2 className="home-heading">Pilihan <em>perawatan</em></h2>
+          </Reveal>
+          {services === null ? <ListSkeleton count={6} /> : services.length ? (
+            <Reveal className="home-list">
+              {services.slice(0, 6).map((service) => (
+                <Link key={service._id} to={`/services/${service.slug}`}>
+                  <div>
+                    <h3>{service.title}</h3>
+                    <p className="mt-1 text-sm tabular-nums">
+                      {formatPriceRange(service.priceRange)}
+                      {service.duration > 0 && <> · {service.duration} menit</>}
+                    </p>
+                  </div>
+                  <ArrowUpRight aria-hidden="true" />
+                </Link>
+              ))}
+            </Reveal>
+          ) : (
+            <p>Daftar layanan belum tersedia di sini. Silakan cek halaman layanan atau hubungi klinik.</p>
+          )}
+          <div className="mt-7"><SectionLink to="/services">Semua layanan</SectionLink></div>
         </div>
       </div>
     </section>
   );
-};
+}
 
-const FEATURES = [
-  {
-    Icon: Stethoscope,
-    t: "Dokter Berpengalaman",
-    d: "Tim dokter gigi tersertifikasi PDGI dengan spesialisasi lengkap.",
-  },
-  {
-    Icon: Sparkles,
-    t: "Teknologi Modern",
-    d: "Peralatan digital terbaru untuk diagnosa akurat dan tindakan presisi.",
-  },
-  {
-    Icon: Clock,
-    t: "Booking 24/7",
-    d: "Atur jadwal kapan saja melalui website tanpa perlu antri telepon.",
-  },
-  {
-    Icon: HeartHandshake,
-    t: "Ramah & Nyaman",
-    d: "Suasana klinik yang menenangkan, cocok untuk anak hingga dewasa.",
-  },
-];
-
-const Features = () => {
-  const { settings } = useClinic();
+function DentistAvatar({ user }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <section className="relative overflow-hidden">
-      {/* Decorative blobs */}
-      <div className="bg-blob bg-blob-amber w-[600px] h-[600px] -top-40 -left-40" />
-      <div className="bg-blob bg-blob-warm w-[400px] h-[400px] -bottom-20 -right-20" />
-      <div className="bg-blob bg-blob-glow w-80 h-80 top-[60%] left-[30%]" />
+    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-100 text-xl font-medium text-brand-900 sm:h-20 sm:w-20">
+      {user.avatar && !failed ? (
+        <img className="h-full w-full object-cover" src={user.avatar} loading="lazy" alt="" onError={() => setFailed(true)} />
+      ) : (
+        <span aria-hidden="true">{user.name?.replace(/^drg\.\s*/i, "").slice(0, 1)}</span>
+      )}
+    </div>
+  );
+}
 
-      <div className="relative z-10 container-app py-20">
-        <div className="mx-auto mb-12 max-w-2xl text-center">
-          <h2 className="section-heading">
-            Mengapa Memilih {settings.clinicName || CLINIC.shortName}?
-          </h2>
-          <p className="section-copy mt-3">
-            Perawatan gigi yang rapi, transparan, dan terasa lebih tenang sejak
-            pertama masuk.
+function Dentists() {
+  const data = useCollection(dentistService.list);
+  const dentists = data?.filter(({ user }) => user?._id)
+    .sort((a, b) => Number(!!b.user.avatar) - Number(!!a.user.avatar))
+    .slice(0, 3);
+  return (
+    <section className="border-y border-stone-900/5 bg-brand-50/60 dark:border-white/10 dark:bg-stone-900">
+      <div className="container-app home-section grid gap-8 md:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+        <Reveal>
+          <p className="home-label">Tim dokter</p>
+          <h2 className="home-heading">Kenali <em>dokter kami</em></h2>
+          <p className="mb-6 max-w-sm leading-relaxed text-stone-600 dark:text-stone-300">
+            Lihat profil dokter dan jadwal praktiknya sebelum memilih waktu kunjungan.
           </p>
-        </div>
-        <div className="card-grid">
-          {FEATURES.map(({ Icon, t, d }) => (
-            <div key={t} className="card-glass card-glass-hover h-full p-6 flex flex-col group">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-200/60 backdrop-blur-sm text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                <Icon className="h-6 w-6" />
+          <SectionLink to="/dentists">Semua dokter</SectionLink>
+        </Reveal>
+        {data === null ? <ListSkeleton count={3} /> : dentists.length ? (
+          <Reveal className="home-list">
+            {dentists.map(({ user, profile }) => (
+              <Link key={user._id} to={`/dentists/${user._id}`}>
+                <DentistAvatar user={user} />
+                <div className="flex-1">
+                  <h3>{user.name}</h3>
+                  <p className="mt-1 text-sm">
+                    {profile?.specialization || "Dokter gigi umum"}
+                    {profile?.experienceYears > 0 && <> · {profile.experienceYears} tahun pengalaman</>}
+                  </p>
+                </div>
+                <ArrowUpRight aria-hidden="true" />
+              </Link>
+            ))}
+          </Reveal>
+        ) : (
+          <p>Profil dokter belum tersedia. Hubungi klinik untuk informasi jadwal praktik.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PatientStories({ stories }) {
+  const [index, setIndex] = useState(0);
+  // Open with a full story while keeping brief reviews in the rotation.
+  const ordered = [...stories].sort((a, b) => Number(a.message.length < 30) - Number(b.message.length < 30));
+  return (
+    <section className="container-app home-section" aria-label="Testimoni pasien">
+      <Reveal className="mx-auto max-w-4xl text-center">
+        <h2 className="home-label justify-center">Cerita pasien</h2>
+        <div className="my-7 grid" aria-live="polite" aria-atomic="true">
+          {ordered.map((story, i) => (
+            <figure key={story._id} aria-hidden={i !== index}
+              className="home-story col-start-1 row-start-1 min-w-0 self-center">
+              <div className="mb-6 flex justify-center gap-1 text-brand-600" role="img" aria-label={`${story.rating} dari 5 bintang`}>
+                {Array.from({ length: 5 }, (_, j) => (
+                  <Star key={j} size={18} aria-hidden="true" className={j < story.rating ? "fill-current" : ""} />
+                ))}
               </div>
-              <h3 className="font-semibold text-stone-900 dark:text-stone-100">
-                {t}
-              </h3>
-              <p className="mt-2 flex-grow text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-                {d}
-              </p>
-            </div>
+              <blockquote className={`text-balance break-words leading-snug tracking-tight ${
+                story.message.length > 160 ? "text-lg md:text-2xl" : "text-2xl sm:text-3xl md:text-4xl md:leading-snug"
+              }`}>
+                “{story.message}”
+              </blockquote>
+              <figcaption className="mt-6 font-medium">
+                {story.patientName}
+                {story.verifiedVisit && <span className="mt-1 flex items-center justify-center gap-1 text-sm font-normal text-stone-500 dark:text-stone-400">
+                  <BadgeCheck size={16} aria-hidden="true" /> Kunjungan terverifikasi
+                </span>}
+              </figcaption>
+            </figure>
           ))}
         </div>
-      </div>
+        <div className="flex justify-center">
+          <SlideControls label="Testimoni" index={index} total={stories.length} onChange={setIndex} />
+        </div>
+      </Reveal>
     </section>
   );
-};
+}
 
-const Gallery = () => (
-  <section className="container-app py-16">
-    <div className="mb-8 flex items-end justify-between">
-      <div>
-        <h2 className="section-heading flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
-            <ImageIcon className="h-6 w-6" />
-          </span>
-          Galeri Klinik
-        </h2>
-        <p className="section-copy mt-2">
-          Suasana klinik, ruang tindakan, dan fasilitas pendukung.
-        </p>
-      </div>
-    </div>
-    <Swiper
-      modules={[Autoplay, Navigation, Pagination]}
-      spaceBetween={20}
-      slidesPerView={1.2}
-      breakpoints={{
-        640: { slidesPerView: 2.2 },
-        1024: { slidesPerView: 3.2 },
-      }}
-      loop
-      speed={800}
-      autoplay={{ delay: 3500, disableOnInteraction: false }}
-      navigation
-      pagination={{ clickable: true }}
-      className="!pb-12"
-    >
-      {GALLERY_IMAGES.map((src) => (
-        <SwiperSlide key={src}>
-          <div className="group aspect-[4/3] overflow-hidden rounded-2xl border border-white/60 bg-stone-100 shadow-md shadow-stone-900/8">
-            <img
-              src={src}
-              alt="Galeri klinik"
-              className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-              loading="lazy"
-            />
-          </div>
-        </SwiperSlide>
-      ))}
-    </Swiper>
-  </section>
-);
-
-const Home = () => {
-  const { settings } = useClinic();
-  const [services, setServices] = useState([]);
-  const [dentists, setDentists] = useState([]);
-  const [articles, setArticles] = useState([]);
-  const [testimonials, setTestimonials] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      serviceService.list(true).catch(() => []),
-      dentistService.list().catch(() => []),
-      articleService.list({ limit: 6 }).catch(() => []),
-      testimonialService.list({ limit: 12 }).catch(() => []),
-    ])
-      .then(([s, d, a, t]) => {
-        setServices(s.slice(0, 6));
-        setDentists(d.slice(0, 3));
-        setArticles(a.slice(0, 3));
-        setTestimonials(t.slice(0, 8));
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
+function Articles({ articles }) {
   return (
-    <>
-      <Hero />
-      <Features />
-
-      <section className="container-app py-16">
-        <div className="animate-fade-up mb-8 flex items-end justify-between">
-          <div>
-            <h2 className="section-heading">Layanan Unggulan</h2>
-            <p className="section-copy mt-2">
-              Perawatan dari rutin hingga estetik untuk seluruh keluarga.
-            </p>
-          </div>
-          <Link
-            to="/services"
-            className="hidden items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800 md:inline-flex"
-          >
-            Lihat semua layanan <ArrowRight className="h-4 w-4" />
+    <section className="container-app home-section border-t border-stone-900/10 dark:border-white/10">
+      <Reveal className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <h2 className="home-heading !my-0">Artikel <em>terbaru</em></h2>
+        <SectionLink to="/blog">Semua artikel</SectionLink>
+      </Reveal>
+      <Reveal className="grid gap-8 md:grid-cols-3">
+        {articles.map((article) => (
+          <Link to={`/blog/${article.slug}`} key={article._id} className="group">
+            <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-brand-100">
+              <img src={article.coverImage || consultation} alt="" loading="lazy"
+                onError={({ currentTarget }) => {
+                  if (currentTarget.getAttribute("src") !== consultation) currentTarget.src = consultation;
+                }}
+                className="h-full w-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-105" />
+            </div>
+            <p className="mb-2 mt-5 text-sm text-stone-500 dark:text-stone-400">{formatDateShort(article.createdAt)}</p>
+            <h3 className="flex items-start justify-between gap-4 text-xl font-medium">
+              {article.title} <ArrowUpRight aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-1" />
+            </h3>
           </Link>
-        </div>
-        {loading ? (
-          <CardGridSkeleton />
-        ) : (
-          <Swiper
-            modules={[Navigation, Pagination, Autoplay]}
-            spaceBetween={24}
-            slidesPerView={1.1}
-            breakpoints={{
-              640: { slidesPerView: 2 },
-              1024: { slidesPerView: 3 },
-            }}
-            loop={services.length > 3}
-            speed={700}
-            autoplay={{
-              delay: 4500,
-              disableOnInteraction: false,
-              pauseOnMouseEnter: true,
-            }}
-            navigation
-            pagination={{ clickable: true }}
-            className="!pb-12"
-          >
-            {services.map((s) => (
-              <SwiperSlide key={s._id}>
-                <ServiceCard service={s} />
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        )}
-      </section>
+        ))}
+      </Reveal>
+    </section>
+  );
+}
 
-      <Gallery />
-
-      <section className="border-y border-stone-100 bg-stone-50/60 py-16 backdrop-blur dark:border-stone-800 dark:bg-stone-950/40">
-        <div className="container-app">
-          <div className="mb-8 flex items-end justify-between">
-            <div>
-              <h2 className="section-heading">Dokter Kami</h2>
-              <p className="section-copy mt-2">
-                Tim dokter gigi tersertifikasi dan berpengalaman.
-              </p>
-            </div>
-            <Link
-              to="/dentists"
-              className="hidden items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800 md:inline-flex"
-            >
-              Semua dokter <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          {loading ? (
-            <CardGridSkeleton />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {dentists.map((d) => (
-                <DentistCard key={d.user?._id || d._id} entry={d} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {testimonials.length > 0 && (
-        <section className="relative overflow-hidden py-20">
-          {/* Decorative blobs */}
-          <div className="bg-blob bg-blob-amber w-[500px] h-[500px] -top-20 right-0 translate-x-1/4" />
-          <div className="bg-blob bg-blob-warm w-[350px] h-[350px] -bottom-16 -left-32" />
-
-          <div className="relative z-10 container-app">
-            <div className="mx-auto mb-12 max-w-2xl text-center">
-              <h2 className="section-heading">Apa Kata Pasien Kami</h2>
-              <p className="section-copy mt-3">
-                Kepercayaan Anda adalah kebanggaan kami.
-              </p>
-            </div>
-            <Swiper
-              modules={[Autoplay, Pagination]}
-              spaceBetween={24}
-              slidesPerView={1}
-              breakpoints={{
-                640: { slidesPerView: 2 },
-                1024: { slidesPerView: 3 },
-              }}
-              loop={testimonials.length > 3}
-              speed={800}
-              autoplay={{
-                delay: 5000,
-                disableOnInteraction: false,
-                pauseOnMouseEnter: true,
-              }}
-              pagination={{ clickable: true }}
-              className="!pb-12"
-            >
-              {testimonials.map((t) => (
-                <SwiperSlide key={t._id}>
-                  <div className="card-glass card-glass-hover h-full p-6 flex flex-col">
-                    <div className="mb-3 flex gap-0.5 text-brand-500">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`w-4 h-4 ${i < t.rating ? "fill-brand-500" : "text-stone-300"}`}
-                        />
-                      ))}
-                    </div>
-                    <p className="flex-grow text-sm italic leading-relaxed text-stone-600 dark:text-stone-300">
-                      "{t.message}"
-                    </p>
-                    <p className="mt-4 text-sm font-semibold text-stone-900 dark:text-stone-100">
-                      {t.patientName}
-                    </p>
-                    {t.verifiedVisit && <p className="text-xs text-stone-500 dark:text-stone-400">Kunjungan terverifikasi</p>}
-                  </div>
-                </SwiperSlide>
-              ))}
-            </Swiper>
-          </div>
-        </section>
-      )}
-
-      <section className="container-app py-16">
-        <div className="overflow-hidden rounded-3xl bg-stone-950 p-8 text-center md:p-12">
-          <h2 className="text-3xl font-bold text-white md:text-4xl">
-            Siap Memulai Perawatan?
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-stone-400">
-            Booking online dalam 2 menit, atau hubungi kami via WhatsApp untuk
-            konsultasi.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              to="/appointment"
-              className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-6 py-3 font-semibold text-stone-950 transition hover:bg-brand-400 active:scale-[0.97]"
-            >
-              <CalendarCheck className="h-4 w-4" /> Book Appointment
-            </Link>
-            <a
-              href={`https://wa.me/${(settings.whatsapp || CLINIC.whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(`Halo ${settings.clinicName || CLINIC.name}, saya ingin konsultasi.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 px-6 py-3 font-semibold text-white transition hover:bg-white/10 active:scale-[0.97]"
-            >
-              <MessageCircle className="h-4 w-4" /> WhatsApp Kami
+export default function Home() {
+  const { settings } = useClinic();
+  const articles = useCollection(fetchArticles);
+  const stories = useCollection(fetchTestimonials);
+  const whatsapp = (settings.whatsapp || CLINIC.whatsappNumber).replace(/\D/g, "");
+  const whatsappUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Halo ${settings.clinicName || CLINIC.name}, saya ingin konsultasi.`)}`;
+  return (
+    <div className="home bg-white dark:bg-stone-950">
+      <HomeHero whatsappUrl={whatsappUrl} />
+      <Services />
+      <Dentists />
+      {!!stories?.length && <PatientStories stories={stories} />}
+      {!!articles?.length && <Articles articles={articles} />}
+      <section className="relative isolate overflow-hidden bg-stone-900 text-white">
+        <img src={reception} alt="" loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover object-[65%_center]" />
+        <div className="absolute inset-0 -z-10 bg-stone-950/65 md:bg-gradient-to-r md:from-stone-950/85 md:to-transparent md:bg-transparent" />
+        <Reveal className="container-app home-section">
+          <h2 className="home-heading max-w-lg !text-white">Kapan Anda ingin <em>berkunjung?</em></h2>
+          <p className="mb-7 max-w-sm text-white/90">Buat janji online kapan saja atau tanyakan pilihan perawatan lewat WhatsApp.</p>
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+            <BookingLink />
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="home-link py-3">
+              <MessageCircle size={18} aria-hidden="true" /> WhatsApp
             </a>
           </div>
-        </div>
+        </Reveal>
       </section>
-
-      {articles.length > 0 && (
-        <section className="container-app py-16">
-          <div className="mb-8 flex items-end justify-between">
-            <div>
-              <h2 className="section-heading">Artikel Terbaru</h2>
-              <p className="section-copy mt-2">
-                Tips kesehatan gigi untuk Anda.
-              </p>
-            </div>
-            <Link
-              to="/blog"
-              className="hidden items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800 md:inline-flex"
-            >
-              Semua artikel <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {articles.map((a) => (
-              <ArticleCard key={a._id} article={a} />
-            ))}
-          </div>
-        </section>
-      )}
-    </>
+    </div>
   );
-};
-
-export default Home;
+}

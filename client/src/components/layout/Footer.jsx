@@ -13,7 +13,7 @@ const Footer = () => {
 
   return (
     <footer className="mt-20 border-t border-stone-200/80 bg-stone-50 text-stone-600 dark:border-stone-800 dark:bg-stone-950">
-      <div className="container-app grid grid-cols-1 gap-10 py-14 md:grid-cols-4">
+      <div className="container-app grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         {/* Brand */}
         <div className="md:col-span-1">
           <div className="mb-3 flex items-center gap-2.5">
@@ -24,8 +24,8 @@ const Footer = () => {
                 className="h-8 w-auto object-contain"
               />
             ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-stone-950 shadow-sm">
-                <ToothIcon className="h-4.5 w-4.5" strokeWidth={2.2} />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-stone-950 shadow-sm dark:!text-black">
+                <ToothIcon className="h-6 w-6" strokeWidth={1.9} />
               </div>
             )}
             <span className="font-bold text-stone-950 dark:text-stone-50">
@@ -98,7 +98,7 @@ const Footer = () => {
             {(settings.email || CLINIC.email) && (
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
-                <span>{settings.email || CLINIC.email}</span>
+                <span className="[overflow-wrap:anywhere]">{settings.email || CLINIC.email}</span>
               </li>
             )}
             {settings.instagram && (
