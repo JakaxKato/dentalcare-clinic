@@ -34,7 +34,10 @@ const Login = () => {
       toast.success(`Selamat datang, ${user.name}!`);
       const from = location.state?.from;
       if (from) {
-        navigate(from, { replace: true });
+        navigate(from, {
+          replace: true,
+          state: from === '/appointment' ? { booking: location.state.booking } : null,
+        });
         return;
       }
       const target =
@@ -84,7 +87,7 @@ const Login = () => {
         </p>
         <p className="text-sm text-center text-stone-600 mt-2">
           Belum punya akun?{' '}
-          <Link to="/register" className="text-brand-600 font-medium hover:underline">
+          <Link to="/register" state={location.state?.from === '/appointment' ? location.state : null} className="text-brand-600 font-medium hover:underline">
             Daftar
           </Link>
         </p>

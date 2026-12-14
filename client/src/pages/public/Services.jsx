@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle, Search } from 'lucide-react';
-import ServiceCard from '../../components/cards/ServiceCard';
-import { CardGridSkeleton } from '../../components/common/Skeleton';
-import EmptyState from '../../components/common/EmptyState';
-import { serviceService } from '../../services';
-import { extractMessage } from '../../services/api';
+import { useEffect, useState } from "react";
+import { AlertTriangle, Search } from "lucide-react";
+import ServiceCard from "../../components/cards/ServiceCard";
+import { CardGridSkeleton } from "../../components/common/Skeleton";
+import EmptyState from "../../components/common/EmptyState";
+import { PageHero, Reveal, SearchBox } from "./ClinicUI";
+import banner from "../../assets/layanan.webp";
+import { serviceService } from "../../services";
+import { extractMessage } from "../../services/api";
 
 const Services = () => {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     serviceService
@@ -20,38 +22,61 @@ const Services = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const filtered = services.filter((s) => s.title.toLowerCase().includes(search.toLowerCase()));
-
+  const query = search.trim().toLowerCase();
+  const filtered = services.filter((service) => service.title.toLowerCase().includes(query));
   return (
-    <div className="container-app py-12">
-      <div className="mx-auto mb-10 max-w-2xl text-center">
-        <span className="section-kicker mb-4">Layanan</span>
-        <h1 className="text-4xl md:text-5xl">Layanan Klinik</h1>
-        <p className="section-copy mt-3">Layanan komprehensif dari pemeriksaan rutin hingga perawatan estetika.</p>
-      </div>
-      <div className="mx-auto mb-8 max-w-md">
-        <input
-          type="text"
-          placeholder="Cari layanan..."
-          className="input"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-
-      {loading ? (
-        <CardGridSkeleton />
-      ) : error ? (
-        <EmptyState icon={AlertTriangle} title="Gagal memuat layanan" description={error} />
-      ) : filtered.length === 0 ? (
-        <EmptyState icon={Search} title="Layanan tidak ditemukan" description="Coba kata kunci lain." />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((s) => <ServiceCard key={s._id} service={s} />)}
+    <div className="clinic-page">
+      <PageHero
+        label="Layanan klinik"
+        title={
+          <>
+            Pilihan <em>perawatan</em>
+          </>
+        }
+        image={banner}
+      >
+        Bandingkan durasi dan perkiraan biaya, dari pemeriksaan rutin hingga perawatan estetika.
+      </PageHero>
+      <section className="container-app clinic-content">
+        <div className="clinic-toolbar">
+          <h2 aria-live="polite">
+            {query ? "Hasil pencarian" : "Semua layanan"}
+            {!loading && !error && (
+              <span className="ml-2 text-base font-normal text-stone-500 dark:text-stone-400">
+                ({filtered.length})
+              </span>
+            )}
+          </h2>
+          <SearchBox placeholder="Cari layanan" value={search} onChange={setSearch} />
         </div>
-      )}
+        {loading ? (
+          <CardGridSkeleton />
+        ) : error ? (
+          <EmptyState icon={AlertTriangle} title="Gagal memuat layanan" description={error} />
+        ) : !filtered.length ? (
+          <EmptyState
+            icon={Search}
+            title="Layanan tidak ditemukan"
+            description={
+              query ? "Coba kata kunci lain." : "Hubungi klinik untuk informasi layanan."
+            }
+            action={
+              query && (
+                <button className="btn-secondary" onClick={() => setSearch("")}>
+                  Hapus pencarian
+                </button>
+              )
+            }
+          />
+        ) : (
+          <Reveal className="grid gap-x-12 md:grid-cols-2">
+            {filtered.map((service) => (
+              <ServiceCard key={service._id} service={service} />
+            ))}
+          </Reveal>
+        )}
+      </section>
     </div>
   );
 };
-
 export default Services;

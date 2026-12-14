@@ -1,33 +1,129 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarClock, CheckCircle2, Loader2 } from "lucide-react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  CalendarClock,
+  CheckCircle2,
+  Loader2,
+  ArrowRight,
+  CalendarDays,
+  Stethoscope,
+} from "lucide-react";
 import { Input, Select, Textarea } from "../../components/common/Input";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import {
-  dentistService,
-  serviceService,
-  appointmentService,
-} from "../../services";
+import { dentistService, serviceService, appointmentService } from "../../services";
 import { extractMessage } from "../../services/api";
-import Loader from "../../components/common/Loader";
-import { getClinicDateKey } from "../../utils/format";
+import Skeleton from "../../components/common/Skeleton";
+import { PracticeHours, Reveal } from "./ClinicUI";
+import room from "../../assets/home/perawatan.webp";
+import { bookingReturnState, initialBooking, updateBooking, reconcileTime, formatVisitDate } from "../../utils/booking";
+import { getClinicDateKey, formatPriceRange } from "../../utils/format";
 
-const DAY_LABELS = {
-  Mon: "Sen",
-  Tue: "Sel",
-  Wed: "Rab",
-  Thu: "Kam",
-  Fri: "Jum",
-  Sat: "Sab",
-  Sun: "Min",
-};
+function VisitSummary({ form, dentist, service, confirmedTime }) {
+  return (
+    <aside className="clinic-tint min-w-0 overflow-hidden rounded-3xl lg:sticky lg:top-28">
+      <img
+        className="hidden aspect-[2.4] w-full object-cover object-[75%_center] lg:block"
+        src={room}
+        alt=""
+      />
+      <div className="p-6 sm:p-8">
+        <h2 className="text-2xl font-medium tracking-tight">Ringkasan kunjungan</h2>
+        <dl className="my-6 space-y-5">
+          <div>
+            <dt className="clinic-muted">Dokter</dt>
+            <dd className="mt-1 font-medium">{dentist?.user.name || "Belum dipilih"}</dd>
+          </div>
+          <div>
+            <dt className="clinic-muted">Layanan</dt>
+            <dd className="mt-1 font-medium">
+              {service?.title || "Belum dipilih"}
+              {service?.duration > 0 && <> · {service.duration} menit</>}
+            </dd>
+          </div>
+          <div>
+            <dt className="clinic-muted">Waktu kunjungan</dt>
+            <dd className="mt-1 font-medium tabular-nums">
+              {form.appointmentDate ? formatVisitDate(form.appointmentDate) : "Belum dipilih"}
+              {confirmedTime && <> · {confirmedTime} WIB</>}
+            </dd>
+          </div>
+        </dl>
+        <div className="clinic-rule border-t pt-5">
+          <p className="clinic-muted">Perkiraan biaya</p>
+          <p className="mt-2 text-xl font-medium tracking-tight tabular-nums">
+            {service ? formatPriceRange(service.priceRange) : "Pilih layanan"}
+          </p>
+          <p className="clinic-muted mt-2">Biaya akhir ditentukan setelah pemeriksaan.</p>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function SlotPicker({ availability, loading, error, value, onChange, retry }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="label">Jam tersedia (WIB)</legend>
+      <div className="clinic-muted" role="status">
+        {loading ? (
+          <span className="flex items-center gap-2">
+            <Loader2 className="motion-safe:animate-spin" size={16} aria-hidden="true" /> Memeriksa
+            jadwal dokter...
+          </span>
+        ) : error ? (
+          <div>
+            {error}{" "}
+            <button type="button" className="font-medium underline" onClick={retry}>
+              Coba lagi
+            </button>
+          </div>
+        ) : !availability ? (
+          "Pilih layanan, dokter, dan tanggal untuk melihat jam yang tersedia."
+        ) : !availability.slots.length ? (
+          <p>
+            {availability.leaveBlock
+              ? "Dokter tidak praktik pada tanggal ini."
+              : "Belum ada jam yang tersedia pada tanggal ini."}{" "}
+            Pilih tanggal lain atau ganti dokter.
+          </p>
+        ) : (
+          <span className="sr-only">{availability.slots.length} pilihan jam tersedia</span>
+        )}
+      </div>
+      {!loading && !!availability?.slots.length && (
+        <div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(4.8rem,1fr))] gap-2">
+          {availability.slots.map((time) => (
+            <label key={time} className="relative cursor-pointer">
+              <input
+                type="radio"
+                required
+                name="appointmentTime"
+                value={time}
+                checked={value === time}
+                onChange={onChange}
+                className="peer sr-only"
+              />
+              <span className="block rounded-xl border border-stone-900/20 py-3 text-center text-sm font-medium tabular-nums transition-colors hover:border-brand-600 peer-checked:border-brand-600 peer-checked:bg-brand-500 peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-focus-visible:ring-offset-2 dark:border-white/25">
+                {time}
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
 
 const Appointment = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { state } = useLocation();
+  const booking = state?.booking;
+  const [loadError, setLoadError] = useState("");
+  const [loadRevision, setLoadRevision] = useState(0);
 
   const [dentists, setDentists] = useState([]);
   const [services, setServices] = useState([]);
@@ -39,26 +135,29 @@ const Appointment = () => {
   const [availabilityError, setAvailabilityError] = useState("");
   const [availabilityRevision, setAvailabilityRevision] = useState(0);
 
-  const [form, setForm] = useState({
-    dentistId: searchParams.get("dentist") || "",
-    serviceId: searchParams.get("service") || "",
-    appointmentDate: "",
-    appointmentTime: "",
-    complaint: "",
-  });
+  const [form, setForm] = useState(() => initialBooking(searchParams, booking));
   const { dentistId, serviceId, appointmentDate } = form;
 
   useEffect(() => {
+    let active = true;
+    setLoadError("");
+    setLoading(true);
     Promise.all([dentistService.list(), serviceService.list(true)])
       .then(([dentistList, serviceList]) => {
-        setDentists(dentistList);
+        if (!active) return;
+        setDentists(dentistList.filter((entry) => entry.user?._id));
         setServices(serviceList);
       })
-      .catch((err) =>
-        toast.error(extractMessage(err, "Gagal memuat data booking")),
-      )
-      .finally(() => setLoading(false));
-  }, [toast]);
+      .catch((err) => {
+        if (active) setLoadError(extractMessage(err, "Gagal memuat data kunjungan."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadRevision]);
 
   useEffect(() => {
     if (!dentistId || !serviceId || !appointmentDate) {
@@ -75,7 +174,9 @@ const Appointment = () => {
     appointmentService
       .availability({ dentistId, serviceId, date: appointmentDate })
       .then((data) => {
-        if (active) setAvailability(data);
+        if (!active) return;
+        setAvailability(data);
+        setForm((current) => reconcileTime(current, data.slots));
       })
       .catch((err) => {
         if (active) {
@@ -97,212 +198,216 @@ const Appointment = () => {
     [dentists, form.dentistId],
   );
 
+  const selectedService = services.find((service) => service._id === serviceId);
+  const validTime =
+    !availabilityLoading && availability?.slots.includes(form.appointmentTime)
+      ? form.appointmentTime
+      : "";
+  const authState = bookingReturnState(form, validTime);
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((current) => ({
-      ...current,
-      [name]: value,
-      ...(["dentistId", "serviceId", "appointmentDate"].includes(name)
-        ? { appointmentTime: "" }
-        : {}),
-    }));
+    setForm((current) => updateBooking(current, name, value));
   };
 
   const submit = async (event) => {
     event.preventDefault();
     if (!user) {
-      toast.info("Silakan login terlebih dahulu untuk membuat appointment");
-      navigate("/login", { state: { from: "/appointment" } });
+      navigate("/login", { state: authState });
       return;
     }
     if (user.role !== "patient") {
-      toast.error("Hanya pasien yang dapat membuat appointment");
+      toast.error("Hanya pasien yang dapat membuat janji");
       return;
     }
-    if (availabilityLoading || !availability?.slots.includes(form.appointmentTime)) return;
+    if (submitting || !selectedDentist || !selectedService || !validTime) return;
     setSubmitting(true);
     try {
       await appointmentService.create(form);
       setSubmitted(true);
-      toast.success("Appointment berhasil dibuat. Menunggu konfirmasi.");
+      window.scrollTo({ top: 0, behavior: "instant" });
     } catch (err) {
       if ([400, 409].includes(err.response?.status)) {
-        setForm((current) => ({ ...current, appointmentTime: "" }));
+        setForm((current) => reconcileTime(current, []));
         setAvailabilityRevision((revision) => revision + 1);
       }
-      toast.error(extractMessage(err, "Gagal membuat appointment"));
+      toast.error(extractMessage(err, "Gagal membuat janji"));
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) return <Loader fullScreen />;
-
-  return (
-    <div className="container-app max-w-3xl py-12">
-      <span className="section-kicker mb-4">Booking</span>
-      <h1 className="text-4xl md:text-5xl">Booking Appointment</h1>
-      <p className="section-copy mt-3">
-        Pilih dokter, layanan, dan jadwal yang sesuai untuk Anda.
-      </p>
-
-      {submitted ? (
-        <div className="card mt-8 p-8 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-brand-100 text-brand-800">
-            <CheckCircle2 className="h-9 w-9" />
-          </div>
-          <h2 className="mt-4 text-2xl">Booking Berhasil!</h2>
-          <p className="mt-2 text-stone-600">
-            Appointment Anda akan dikonfirmasi oleh tim klinik dalam 1x24 jam.
-            Periksa status di dashboard.
+  if (submitted)
+    return (
+      <div className="clinic-page">
+        <div className="container-app clinic-section max-w-2xl text-center" role="status">
+          <CheckCircle2 className="mx-auto mb-5 h-14 w-14 text-brand-600" aria-hidden="true" />
+          <h1 className="clinic-heading">
+            Permintaan <em>terkirim</em>
+          </h1>
+          <p className="clinic-copy">
+            {selectedService.title} bersama {selectedDentist.user.name} pada{" "}
+            {formatVisitDate(appointmentDate)}, pukul {form.appointmentTime} WIB.
           </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link to="/patient/appointments" className="btn-primary">
-              Lihat Appointment Saya
+          <p className="mt-4">
+            Janji Anda menunggu konfirmasi dari klinik. Pantau statusnya di dashboard pasien.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link className="btn-primary dark:!text-black" to="/patient/appointments">
+              Lihat janji saya
             </Link>
-            <Link to="/" className="btn-secondary">
-              Ke Beranda
+            <Link className="btn-secondary" to="/">
+              Ke beranda
             </Link>
           </div>
         </div>
-      ) : (
-        <form onSubmit={submit} className="card mt-8 space-y-5 p-6 lg:p-8">
-          <Select
-            label="Dokter Gigi"
-            name="dentistId"
-            value={form.dentistId}
-            onChange={handleChange}
-            required
+      </div>
+    );
+
+  return (
+    <div className="clinic-page">
+      <div className="container-app clinic-content">
+        <Reveal className="mb-10">
+          <p className="clinic-label">Reservasi online</p>
+          <h1 className="clinic-title mb-4 mt-5">
+            Buat <em>janji</em>
+          </h1>
+          <p className="clinic-copy">Pilih perawatan dan jadwal kunjungan Anda.</p>
+        </Reveal>
+        {loading || authLoading ? (
+          <div
+            className="grid gap-6 lg:grid-cols-[1.5fr_1fr]"
+            role="status"
+            aria-label="Memuat jadwal"
           >
-            <option value="">Pilih dokter</option>
-            {dentists.map((entry) => (
-              <option key={entry.user._id} value={entry.user._id}>
-                {entry.user.name} -{" "}
-                {entry.profile?.specialization || "General Dentistry"}
-              </option>
-            ))}
-          </Select>
-
-          {selectedDentist?.profile && (
-            <div className="rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
-              <p className="inline-flex items-center gap-2 font-semibold">
-                <CalendarClock className="h-4 w-4" /> Jadwal praktik
-              </p>
-              <p className="mt-1">
-                {selectedDentist.profile.availableDays
-                  .map((day) => DAY_LABELS[day] || day)
-                  .join(", ")}
-                {" | "}
-                {selectedDentist.profile.workingHours?.start} -{" "}
-                {selectedDentist.profile.workingHours?.end}
-              </p>
-            </div>
-          )}
-
-          <Select
-            label="Layanan"
-            name="serviceId"
-            value={form.serviceId}
-            onChange={handleChange}
-            required
-          >
-            <option value="">Pilih layanan</option>
-            {services.map((service) => (
-              <option key={service._id} value={service._id}>
-                {service.title} ({service.duration || 30} menit)
-              </option>
-            ))}
-          </Select>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              type="date"
-              label="Tanggal"
-              name="appointmentDate"
-              value={form.appointmentDate}
-              min={getClinicDateKey()}
-              onChange={handleChange}
-              required
-            />
-            <Select
-              label="Jam Tersedia"
-              name="appointmentTime"
-              value={form.appointmentTime}
-              onChange={handleChange}
-              disabled={!availability || availabilityLoading}
-              required
-              error={availabilityError}
-            >
-              <option value="">
-                {availabilityLoading ? "Memuat slot..." : "Pilih jam"}
-              </option>
-              {(availability?.slots || []).map((time) => (
-                <option key={time} value={time}>
-                  {time}
-                </option>
-              ))}
-            </Select>
+            <Skeleton className="h-72 dark:bg-stone-800" />
+            <Skeleton className="h-80 dark:bg-stone-800" />
           </div>
-
-          {availabilityLoading && (
-            <p className="inline-flex items-center gap-2 text-sm text-stone-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Memeriksa jadwal
-              dokter...
-            </p>
-          )}
-          {availability &&
-            !availabilityLoading &&
-            availability.slots.length === 0 && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-800/40 dark:bg-amber-900/20">
-                {availability.leaveBlock ? (
-                  <p className="text-sm text-amber-800 dark:text-amber-300">
-                    <strong>Dokter sedang tidak praktek</strong> pada tanggal
-                    ini. Pilih tanggal lain
-                    atau dokter yang berbeda.
-                  </p>
-                ) : (
-                  <p className="text-sm text-amber-800 dark:text-amber-300">
-                    Tidak ada jam yang tersedia pada tanggal ini. Silakan pilih
-                    tanggal lain atau dokter yang berbeda.
-                  </p>
-                )}
-              </div>
-            )}
-
-          <Textarea
-            label="Keluhan / Catatan (opsional)"
-            name="complaint"
-            value={form.complaint}
-            onChange={handleChange}
-            rows={3}
-            placeholder="Misal: gigi geraham bawah berlubang dan ngilu saat minum dingin..."
-          />
-
-          {!user && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              Anda perlu{" "}
-              <Link to="/login" className="underline font-medium">
-                login
-              </Link>{" "}
-              atau{" "}
-              <Link to="/register" className="underline font-medium">
-                register
-              </Link>{" "}
-              sebagai pasien untuk menyelesaikan booking.
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting || availabilityLoading || !availability?.slots.includes(form.appointmentTime)}
-            className="btn-primary w-full"
+        ) : loadError || !dentists.length || !services.length ? (
+          <div role="alert" className="clinic-tint space-y-5 rounded-2xl p-8">
+            <p>{loadError || "Pilihan dokter atau layanan belum tersedia."}</p>
+            <button className="btn-secondary" onClick={() => setLoadRevision((r) => r + 1)}>
+              Coba lagi
+            </button>
+            <Link className="clinic-link ml-4" to="/contact">
+              Hubungi klinik
+            </Link>
+          </div>
+        ) : (
+          <form
+            onSubmit={submit}
+            className="grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-x-20"
           >
-            {submitting ? "Mengirim..." : "Konfirmasi Booking"}
-          </button>
-        </form>
-      )}
+            <fieldset disabled={submitting} className="min-w-0 space-y-6">
+              <h2 className="flex items-center gap-3 text-2xl font-medium tracking-tight">
+                <Stethoscope className="text-brand-700 dark:text-brand-400" aria-hidden="true" />{" "}
+                Perawatan dan dokter
+              </h2>
+              <Select
+                label="Layanan"
+                name="serviceId"
+                value={serviceId}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Pilih layanan</option>
+                {services.map((s) => (
+                  <option key={s._id} value={s._id}>
+                    {s.title} ({s.duration || 30} menit)
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Dokter gigi"
+                name="dentistId"
+                value={dentistId}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Pilih dokter</option>
+                {dentists.map(({ user, profile }) => (
+                  <option key={user._id} value={user._id}>
+                    {user.name} · {profile?.specialization || "Dokter gigi umum"}
+                  </option>
+                ))}
+              </Select>
+              {selectedDentist && (
+                <p className="clinic-muted flex items-start gap-2">
+                  <CalendarClock size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{" "}
+                  <PracticeHours profile={selectedDentist.profile} />
+                </p>
+              )}
+              <h2 className="clinic-rule flex items-center gap-3 border-t pt-7 text-2xl font-medium tracking-tight">
+                <CalendarDays className="text-brand-700 dark:text-brand-400" aria-hidden="true" />{" "}
+                Jadwal kunjungan
+              </h2>
+              <Input
+                type="date"
+                label="Tanggal"
+                name="appointmentDate"
+                value={appointmentDate}
+                min={getClinicDateKey()}
+                onChange={handleChange}
+                required
+              />
+              <SlotPicker
+                availability={availability}
+                loading={availabilityLoading}
+                error={availabilityError}
+                value={form.appointmentTime}
+                onChange={handleChange}
+                retry={() => setAvailabilityRevision((r) => r + 1)}
+              />
+              {user?.role === "patient" && (
+                <Textarea
+                  name="complaint"
+                  value={form.complaint}
+                  onChange={handleChange}
+                  label="Keluhan atau catatan (opsional)"
+                  rows={3}
+                  placeholder="Ceritakan keluhan Anda kepada dokter"
+                />
+              )}
+            </fieldset>
+            <VisitSummary
+              form={form}
+              dentist={selectedDentist}
+              service={selectedService}
+              confirmedTime={validTime}
+            />
+            <div className="min-w-0 space-y-5 lg:col-start-1">
+              {!user && (
+                <p className="clinic-muted">
+                  <Link className="font-medium underline" to="/login" state={authState}>
+                    Masuk
+                  </Link>{" "}
+                  atau{" "}
+                  <Link className="font-medium underline" to="/register" state={authState}>
+                    daftar sebagai pasien
+                  </Link>{" "}
+                  untuk menambahkan catatan dan mengonfirmasi janji.
+                </p>
+              )}
+              {user && user.role !== "patient" ? (
+                <p role="status">Gunakan akun pasien untuk membuat janji.</p>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={submitting || !selectedDentist || !selectedService || !validTime}
+                  className="btn-primary w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-60 dark:!text-black"
+                >
+                  {submitting
+                    ? "Mengirim..."
+                    : !user
+                      ? "Masuk untuk melanjutkan"
+                      : "Konfirmasi janji"}{" "}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   );
 };
-
 export default Appointment;

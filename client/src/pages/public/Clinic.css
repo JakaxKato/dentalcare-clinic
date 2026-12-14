@@ -1,0 +1,212 @@
+.clinic-page {
+  --clinic-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  overflow-wrap: anywhere;
+  @apply bg-white dark:bg-stone-950;
+}
+
+.clinic-section {
+  padding-block: clamp(3.5rem, 7.5vw, 7rem);
+}
+
+main:has(> .clinic-page) + footer {
+  margin-top: 0;
+}
+
+.clinic-label {
+  @apply flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.17em] text-brand-900 dark:text-brand-400;
+}
+
+.clinic-label::before {
+  content: "";
+  @apply h-0.5 w-9 rounded-full bg-brand-600;
+}
+
+.clinic-heading {
+  @apply mb-6 mt-4 text-balance font-medium;
+  font-size: clamp(2.375rem, 4vw, 3.875rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.clinic-page em {
+  font-family: Newsreader, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.clinic-link {
+  @apply inline-flex items-center gap-2 text-[15px] font-medium transition-colors hover:text-brand-900 dark:hover:text-brand-300;
+}
+
+.clinic-link svg {
+  transition: transform 350ms var(--clinic-ease);
+}
+
+.clinic-link:hover svg:not(.lucide-arrow-left) {
+  transform: translateX(4px);
+}
+
+.clinic-link:hover .lucide-arrow-left {
+  transform: translateX(-4px);
+}
+.clinic-title {
+  font-size: clamp(2.75rem, 5vw, 5.25rem);
+  @apply font-medium text-balance;
+  line-height: 1.07;
+  letter-spacing: -0.045em;
+}
+
+.clinic-title em,
+.clinic-heading em {
+  @apply text-brand-900 dark:text-brand-300;
+}
+.home .clinic-heading em {
+  color: inherit;
+}
+
+.clinic-banner {
+  @apply relative isolate flex items-center overflow-hidden bg-stone-900 text-white;
+  min-height: clamp(21rem, 28vw, 32rem);
+  padding-block: clamp(3rem, 5vw, 6rem);
+}
+.clinic-banner-image,
+.clinic-banner::after {
+  @apply absolute inset-0 -z-10 h-full w-full object-cover;
+  object-position: 63% 42%;
+}
+.clinic-banner::after {
+  content: "";
+  background: linear-gradient(90deg, rgb(22 14 8 / 75%), rgb(22 14 8 / 47%) 37%, transparent 70%);
+}
+.clinic-banner-copy {
+  max-width: 52%;
+}
+.clinic-banner .clinic-label {
+  @apply text-white/90;
+}
+.clinic-banner .clinic-title {
+  @apply mb-4 mt-6 text-white;
+}
+.clinic-banner .clinic-title em {
+  @apply text-brand-300;
+}
+
+.clinic-copy {
+  @apply max-w-prose text-base leading-relaxed text-stone-600 dark:text-stone-300 lg:text-lg lg:leading-relaxed;
+}
+.clinic-muted {
+  @apply text-sm leading-relaxed text-stone-600 dark:text-stone-300;
+}
+.clinic-content {
+  padding-block: clamp(2.25rem, 4.5vw, 4.5rem) clamp(4rem, 7vw, 7rem);
+}
+.clinic-tint {
+  @apply bg-brand-50/60 dark:bg-stone-900;
+}
+.clinic-rule {
+  @apply border-stone-900/15 dark:border-white/15;
+}
+.clinic-search {
+  @apply inline-flex w-full items-center gap-3 rounded-full border border-stone-300 bg-white px-5 py-3 transition-colors sm:max-w-sm dark:bg-stone-900 dark:border-stone-700;
+}
+.clinic-search:focus-within {
+  @apply ring-2 ring-brand-500;
+}
+.clinic-toolbar {
+  @apply mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between;
+}
+.clinic-toolbar h2 {
+  @apply text-2xl font-medium tracking-tight lg:text-3xl;
+}
+.clinic-zoom {
+  transition: transform 700ms var(--clinic-ease);
+}
+.clinic-arrow {
+  @apply h-5 w-5 shrink-0;
+  transition: transform 350ms var(--clinic-ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .group:hover .clinic-zoom {
+    transform: scale(1.045);
+  }
+  .group:hover .clinic-arrow {
+    transform: translate(3px, -3px);
+  }
+}
+
+@media (max-width: 767px) {
+  .clinic-label {
+    font-size: 0.65rem;
+  }
+  .clinic-banner {
+    padding-block: clamp(11.5rem, 47vw, 17rem) 2.25rem;
+    background: #24180f;
+  }
+  .clinic-banner-image,
+  .clinic-banner::after {
+    height: clamp(18rem, 76vw, 25rem);
+    object-position: 78% 42%;
+  }
+  .clinic-banner::after {
+    background: linear-gradient(0deg, #24180f, rgb(36 24 15 / 77%) 24%, transparent 65%);
+  }
+  .clinic-banner-copy {
+    max-width: 100%;
+  }
+  .clinic-banner .clinic-title {
+    @apply mt-4;
+    font-size: clamp(2.5rem, 10vw, 4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clinic-page *,
+  .clinic-page *::before,
+  .clinic-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-gallery,
+  .clinic-banner-image {
+    animation: clinic-photo 1.2s var(--clinic-ease) both;
+  }
+
+  :is(.home-intro, .clinic-banner-copy) > *,
+  .clinic-visible > * {
+    animation: clinic-rise 650ms var(--clinic-ease) backwards;
+  }
+
+  :is(.home-intro, .clinic-banner-copy) > :nth-child(2),
+  .clinic-visible > :nth-child(2) {
+    animation-delay: 65ms;
+  }
+  :is(.home-intro, .clinic-banner-copy) > :nth-child(3),
+  .clinic-visible > :nth-child(3) {
+    animation-delay: 130ms;
+  }
+  :is(.home-intro, .clinic-banner-copy) > :nth-child(4),
+  .clinic-visible > :nth-child(n + 4) {
+    animation-delay: 195ms;
+  }
+  .clinic-visible > :focus-visible {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+}
+
+@keyframes clinic-photo {
+  from {
+    opacity: 0.6;
+    transform: scale(1.035);
+  }
+}
+
+@keyframes clinic-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

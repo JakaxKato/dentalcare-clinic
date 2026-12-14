@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Sparkles } from 'lucide-react';
-import Loader from '../../components/common/Loader';
-import EmptyState from '../../components/common/EmptyState';
-import { serviceService } from '../../services';
-import { formatPriceRange } from '../../utils/format';
-import { extractMessage } from '../../services/api';
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { AlertTriangle, Clock3 } from "lucide-react";
+import { BackLink, BookingLink, Photo, Reveal } from "./ClinicUI";
+import Loader from "../../components/common/Loader";
+import EmptyState from "../../components/common/EmptyState";
+import { serviceService } from "../../services";
+import { formatPriceRange } from "../../utils/format";
+import { extractMessage } from "../../services/api";
 
 const ServiceDetail = () => {
   const { slug } = useParams();
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setLoading(true);
+    setError("");
     serviceService
       .getBySlug(slug)
       .then(setService)
@@ -23,48 +25,50 @@ const ServiceDetail = () => {
   }, [slug]);
 
   if (loading) return <Loader fullScreen />;
-  if (error || !service)
-    return (
-      <div className="container-app py-12">
-        <EmptyState icon={AlertTriangle} title="Layanan tidak ditemukan" description={error} />
-      </div>
-    );
-
   return (
-    <div className="container-app grid gap-10 py-12 lg:grid-cols-3">
-      <div className="lg:col-span-2">
-        <div className="mb-6 aspect-[16/9] overflow-hidden rounded-[2rem] border border-white bg-brand-50 shadow-xl shadow-brand-900/10">
-          {service.image ? (
-            <img src={service.image} alt={service.title} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-brand-700">
-              <Sparkles className="h-20 w-20" strokeWidth={1.4} />
+    <div className="clinic-page">
+      <div className="container-app clinic-content">
+        <BackLink to="/services">Semua layanan</BackLink>
+        {error || !service ? (
+          <EmptyState icon={AlertTriangle} title="Layanan tidak ditemukan" description={error} />
+        ) : (
+          <Reveal className="grid items-center gap-8 md:grid-cols-2 lg:gap-20">
+            <div className="aspect-[3/2] overflow-hidden rounded-3xl bg-brand-50 md:aspect-[4/5] lg:aspect-square">
+              <Photo src={service.image} loading="eager" />
             </div>
-          )}
-        </div>
-        <h1 className="text-3xl md:text-5xl">{service.title}</h1>
-        <div className="mt-3 inline-flex rounded-full bg-brand-100 px-3 py-1 text-sm font-semibold text-brand-800">
-          Durasi sesi: {service.duration} menit
-        </div>
-        <div className="prose prose-slate mt-6 max-w-none whitespace-pre-line leading-relaxed text-stone-700">
-          {service.description}
-        </div>
+            <div>
+              <p className="clinic-label">Layanan klinik</p>
+              <h1 className="clinic-heading">{service.title}</h1>
+              <p className="clinic-copy whitespace-pre-line">{service.description}</p>
+              <div className="clinic-rule my-7 space-y-3 border-y py-6">
+                {service.duration > 0 && (
+                  <p className="inline-flex items-center gap-2">
+                    <Clock3
+                      size={18}
+                      className="text-brand-700 dark:text-brand-400"
+                      aria-hidden="true"
+                    />
+                    {service.duration} menit per sesi
+                  </p>
+                )}
+                <div>
+                  <p className="clinic-muted">Perkiraan biaya</p>
+                  <p className="my-1 text-2xl font-medium tracking-tight tabular-nums">
+                    {formatPriceRange(service.priceRange)}
+                  </p>
+                  <p className="clinic-muted">
+                    Dokter akan mengonfirmasi biaya setelah pemeriksaan.
+                  </p>
+                </div>
+              </div>
+              <BookingLink to={`/appointment?service=${service._id}`}>
+                Buat Janji untuk Layanan Ini
+              </BookingLink>
+            </div>
+          </Reveal>
+        )}
       </div>
-      <aside className="lg:col-span-1">
-        <div className="card p-6 sticky top-24">
-          <p className="text-sm text-stone-500">Estimasi Biaya</p>
-          <p className="mt-1 text-2xl font-extrabold text-brand-800">{formatPriceRange(service.priceRange)}</p>
-          <p className="mt-1 text-xs text-stone-500">*Konfirmasi akhir setelah pemeriksaan dokter.</p>
-          <Link to={`/appointment?service=${service._id}`} className="btn-primary mt-5 w-full">
-            Book Layanan Ini
-          </Link>
-          <Link to="/services" className="btn-ghost mt-2 w-full">
-            <ArrowLeft className="h-4 w-4" /> Kembali ke Layanan
-          </Link>
-        </div>
-      </aside>
     </div>
   );
 };
-
 export default ServiceDetail;

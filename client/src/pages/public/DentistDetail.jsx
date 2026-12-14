@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, UserCircle2 } from 'lucide-react';
-import Loader from '../../components/common/Loader';
-import EmptyState from '../../components/common/EmptyState';
-import { dentistService } from '../../services';
-import { formatCurrency } from '../../utils/format';
-import { extractMessage } from '../../services/api';
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { AlertTriangle, CalendarDays } from "lucide-react";
+import { BackLink, BookingLink, DentistAvatar, PracticeHours, Reveal } from "./ClinicUI";
+import Loader from "../../components/common/Loader";
+import EmptyState from "../../components/common/EmptyState";
+import { dentistService } from "../../services";
+import { formatCurrency } from "../../utils/format";
+import { extractMessage } from "../../services/api";
 
 const DentistDetail = () => {
   const { id } = useParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setLoading(true);
+    setError("");
     dentistService
       .get(id)
       .then(setData)
@@ -23,81 +25,66 @@ const DentistDetail = () => {
   }, [id]);
 
   if (loading) return <Loader fullScreen />;
-  if (error || !data)
-    return (
-      <div className="container-app py-12">
-        <EmptyState icon={AlertTriangle} title="Dokter tidak ditemukan" description={error} />
-      </div>
-    );
-
-  const { user, profile } = data;
-
+  const { user, profile } = data || {};
   return (
-    <div className="container-app grid gap-10 py-12 lg:grid-cols-3">
-      <div className="lg:col-span-1">
-        <div className="card p-6 text-center">
-          <div className="mx-auto mb-4 h-32 w-32 overflow-hidden rounded-[2rem] bg-brand-100 ring-4 ring-brand-50">
-            {user.avatar ? (
-              <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-brand-700">
-                <UserCircle2 className="h-20 w-20" strokeWidth={1.4} />
+    <div className="clinic-page">
+      <div className="container-app clinic-content">
+        <BackLink to="/dentists">Semua dokter</BackLink>
+        {error || !user ? (
+          <EmptyState icon={AlertTriangle} title="Dokter tidak ditemukan" description={error} />
+        ) : (
+          <>
+            <Reveal className="clinic-tint flex flex-col gap-6 rounded-3xl p-6 sm:flex-row sm:items-center sm:gap-10 lg:p-12">
+              <DentistAvatar user={user} className="h-28 w-28 sm:h-40 sm:w-40 lg:h-48 lg:w-48" />
+              <div>
+                <p className="clinic-label">Profil dokter</p>
+                <h1 className="clinic-heading !mb-3">{user.name}</h1>
+                <p className="text-lg text-brand-900 dark:text-brand-300">
+                  {profile?.specialization || "Dokter gigi umum"}
+                  {profile?.experienceYears > 0 && (
+                    <> · {profile.experienceYears} tahun pengalaman</>
+                  )}
+                </p>
               </div>
-            )}
-          </div>
-          <h2 className="text-xl font-bold">{user.name}</h2>
-          <p className="mt-1 font-semibold text-brand-700">{profile?.specialization || 'General Dentistry'}</p>
-          {profile?.experienceYears > 0 && (
-            <p className="text-sm text-stone-500 mt-1">{profile.experienceYears} tahun pengalaman</p>
-          )}
-          <Link to={`/appointment?dentist=${user._id}`} className="btn-primary w-full mt-5">
-            Book Konsultasi
-          </Link>
-        </div>
-      </div>
-
-      <div className="space-y-6 lg:col-span-2">
-        {profile?.bio && (
-          <div className="card p-6">
-            <h3 className="font-semibold mb-2">Tentang Dokter</h3>
-            <p className="text-stone-700 leading-relaxed">{profile.bio}</p>
-          </div>
+            </Reveal>
+            <Reveal className="mt-10 grid items-start gap-10 md:grid-cols-[1.4fr_1fr] lg:mt-16 lg:gap-20">
+              <div className="space-y-7">
+                <h2 className="text-3xl font-medium tracking-tight">
+                  Tentang <em>dokter</em>
+                </h2>
+                <p className="clinic-copy whitespace-pre-line">
+                  {profile?.bio ||
+                    "Silakan hubungi klinik untuk informasi lebih lanjut mengenai dokter ini."}
+                </p>
+                {profile?.education && (
+                  <div className="clinic-rule border-t pt-6">
+                    <h3 className="mb-2 text-lg font-medium">Pendidikan</h3>
+                    <p className="clinic-muted whitespace-pre-line">{profile.education}</p>
+                  </div>
+                )}
+              </div>
+              <aside className="clinic-rule space-y-5 border-t pt-6 md:border-l md:border-t-0 md:pl-10 md:pt-0">
+                <h2 className="flex items-center gap-3 text-2xl font-medium">
+                  <CalendarDays className="text-brand-600" aria-hidden="true" /> Jadwal praktik
+                </h2>
+                <p>
+                  <PracticeHours profile={profile} />
+                </p>
+                {profile?.consultationFee > 0 && (
+                  <div>
+                    <p className="clinic-muted">Biaya konsultasi</p>
+                    <p className="text-xl font-medium">{formatCurrency(profile.consultationFee)}</p>
+                  </div>
+                )}
+                <BookingLink to={`/appointment?dentist=${user._id}`}>
+                  Buat Janji Konsultasi
+                </BookingLink>
+              </aside>
+            </Reveal>
+          </>
         )}
-        <div className="grid gap-6 sm:grid-cols-2">
-          {profile?.education && (
-            <div className="card p-6">
-              <h3 className="font-semibold mb-1">Pendidikan</h3>
-              <p className="text-stone-700">{profile.education}</p>
-            </div>
-          )}
-          {profile?.consultationFee > 0 && (
-            <div className="card p-6">
-              <h3 className="font-semibold mb-1">Biaya Konsultasi</h3>
-              <p className="text-stone-700">{formatCurrency(profile.consultationFee)}</p>
-            </div>
-          )}
-          {profile?.availableDays && profile.availableDays.length > 0 && (
-            <div className="card p-6">
-              <h3 className="font-semibold mb-2">Hari Praktik</h3>
-              <div className="flex flex-wrap gap-2">
-                {profile.availableDays.map((d) => (
-                  <span key={d} className="badge bg-brand-100 text-brand-800">{d}</span>
-                ))}
-              </div>
-            </div>
-          )}
-          {profile?.workingHours && (
-            <div className="card p-6">
-              <h3 className="font-semibold mb-1">Jam Praktik</h3>
-              <p className="text-stone-700">
-                {profile.workingHours.start} - {profile.workingHours.end}
-              </p>
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );
 };
-
 export default DentistDetail;

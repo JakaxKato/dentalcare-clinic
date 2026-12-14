@@ -1,46 +1,31 @@
 import { Link } from "react-router-dom";
-import { UserCircle2 } from "lucide-react";
+import { ArrowUpRight, CalendarDays } from "lucide-react";
+import { DentistAvatar, PracticeHours } from "../../pages/public/ClinicUI";
 
-const DentistCard = ({ entry }) => {
-  const { user, profile } = entry;
+export default function DentistCard({ entry: { user, profile } }) {
   return (
     <Link
       to={`/dentists/${user._id}`}
-      className="card card-hover group flex gap-4 p-5"
+      className="group clinic-rule flex items-start gap-4 border-t py-7 lg:gap-6 lg:py-9"
     >
-      <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl bg-stone-100 ring-4 ring-stone-50 dark:bg-stone-800 dark:ring-stone-900">
-        {user.avatar ? (
-          <img
-            src={user.avatar}
-            alt={user.name}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-stone-400 dark:text-stone-500">
-            <UserCircle2 className="h-12 w-12" strokeWidth={1.4} />
-          </div>
-        )}
-      </div>
-      <div className="min-w-0 flex-1 pt-1">
-        <h3 className="truncate font-semibold text-stone-900 transition-colors group-hover:text-brand-700 dark:text-stone-100 dark:group-hover:text-brand-400">
+      <DentistAvatar user={user} className="h-16 w-16 sm:h-24 sm:w-24 xl:h-28 xl:w-28" />
+      <div className="min-w-0 flex-1">
+        <h3 className="flex items-start justify-between gap-2 text-xl font-medium leading-tight tracking-tight lg:text-2xl">
           {user.name}
+          <ArrowUpRight className="clinic-arrow mt-1" aria-hidden="true" />
         </h3>
-        <p className="text-sm font-medium text-brand-700 dark:text-brand-400">
-          {profile?.specialization || "General Dentistry"}
+        <p className="mt-1.5 text-sm font-medium text-brand-900 dark:text-brand-300 lg:text-base">
+          {profile?.specialization || "Dokter gigi umum"}
+          {profile?.experienceYears > 0 && <> · {profile.experienceYears} tahun pengalaman</>}
         </p>
-        <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
-          {profile?.experienceYears
-            ? `${profile.experienceYears} thn pengalaman`
-            : ""}
-        </p>
-        {profile?.bio && (
-          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-            {profile.bio}
-          </p>
-        )}
+        {profile?.bio && <p className="clinic-muted mt-3 line-clamp-2">{profile.bio}</p>}
+        <div className="clinic-muted mt-4 flex items-start gap-2">
+          <CalendarDays aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
+          <span>
+            <PracticeHours profile={profile} />
+          </span>
+        </div>
       </div>
     </Link>
   );
-};
-
-export default DentistCard;
+}

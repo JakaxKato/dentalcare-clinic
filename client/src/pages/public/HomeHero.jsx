@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight,
   Clock3, MapPin, MessageCircle,
 } from "lucide-react";
+import { BookingLink } from "./ClinicUI";
 import { CLINIC } from "../../config/clinic";
 import { useClinic } from "../../context/ClinicContext";
 import smile from "../../assets/home/senyum.webp";
@@ -37,14 +38,6 @@ export function SlideControls({ index, total, label, onChange }) {
         <span className="opacity-75">{String(total).padStart(2, "0")}</span>
       </div>
     </div>
-  );
-}
-
-export function BookingLink() {
-  return (
-    <Link to="/appointment" className="btn-primary gap-2.5 px-6 py-3.5 text-[15px] sm:px-7 sm:text-base dark:!text-black">
-      <CalendarDays size={19} aria-hidden="true" /> Buat Janji
-    </Link>
   );
 }
 
@@ -98,7 +91,7 @@ export default function HomeHero({ whatsappUrl }) {
         </div>
         <div className="container-app relative flex w-full flex-1 flex-col">
           <div className="home-intro">
-            <p className="home-label">{settings.tagline || CLINIC.tagline}</p>
+            <p className="clinic-label">{settings.tagline || CLINIC.tagline}</p>
             <h1 id="home-title">
               Senyum sehat <em>untuk keluarga.</em>
             </h1>
@@ -107,7 +100,7 @@ export default function HomeHero({ whatsappUrl }) {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 sm:mt-8 sm:gap-x-8">
               <BookingLink />
-              <a href="#layanan" className="home-link py-3">
+              <a href="#layanan" className="clinic-link py-3">
                 Lihat Layanan <ArrowDown aria-hidden="true" size={18} />
               </a>
             </div>

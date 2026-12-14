@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, BadgeCheck, MessageCircle, Star } from "lucide-react";
 import { serviceService, dentistService, articleService, testimonialService } from "../../services";
@@ -8,8 +8,8 @@ import { formatDateShort, formatPriceRange } from "../../utils/format";
 import consultation from "../../assets/home/konsultasi.webp";
 import reception from "../../assets/home/studio.webp";
 import Skeleton from "../../components/common/Skeleton";
-import HomeHero, { BookingLink, SlideControls } from "./HomeHero";
-import "@fontsource/newsreader/latin-400-italic.css";
+import HomeHero, { SlideControls } from "./HomeHero";
+import { BookingLink, DentistAvatar, Reveal } from "./ClinicUI";
 import "./Home.css";
 
 // Each section renders as soon as its own request finishes.
@@ -33,25 +33,9 @@ function useCollection(fetchList) {
   return items;
 }
 
-function Reveal({ children, className = "" }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("home-visible");
-        observer.disconnect();
-      }
-    });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-  return <div ref={ref} className={className}>{children}</div>;
-}
-
 function SectionLink({ to, children }) {
   return (
-    <Link to={to} className="home-link border-b border-brand-500 pb-1">
+    <Link to={to} className="clinic-link border-b border-brand-500 pb-1">
       {children} <ArrowRight size={18} aria-hidden="true" />
     </Link>
   );
@@ -70,7 +54,7 @@ function ListSkeleton({ count }) {
 function Services() {
   const services = useCollection(fetchServices);
   return (
-    <section id="layanan" className="container-app home-section scroll-mt-16">
+    <section id="layanan" className="container-app clinic-section scroll-mt-16">
       <div className="grid items-center gap-8 md:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <Reveal className="overflow-hidden rounded-3xl">
           <img className="aspect-[5/4] w-full object-cover md:aspect-[4/5]" src={consultation}
@@ -78,8 +62,8 @@ function Services() {
         </Reveal>
         <div>
           <Reveal>
-            <p className="home-label">Layanan kami</p>
-            <h2 className="home-heading">Pilihan <em>perawatan</em></h2>
+            <p className="clinic-label">Layanan kami</p>
+            <h2 className="clinic-heading">Pilihan <em>perawatan</em></h2>
           </Reveal>
           {services === null ? <ListSkeleton count={6} /> : services.length ? (
             <Reveal className="home-list">
@@ -106,19 +90,6 @@ function Services() {
   );
 }
 
-function DentistAvatar({ user }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-100 text-xl font-medium text-brand-900 sm:h-20 sm:w-20">
-      {user.avatar && !failed ? (
-        <img className="h-full w-full object-cover" src={user.avatar} loading="lazy" alt="" onError={() => setFailed(true)} />
-      ) : (
-        <span aria-hidden="true">{user.name?.replace(/^drg\.\s*/i, "").slice(0, 1)}</span>
-      )}
-    </div>
-  );
-}
-
 function Dentists() {
   const data = useCollection(dentistService.list);
   const dentists = data?.filter(({ user }) => user?._id)
@@ -126,10 +97,10 @@ function Dentists() {
     .slice(0, 3);
   return (
     <section className="border-y border-stone-900/5 bg-brand-50/60 dark:border-white/10 dark:bg-stone-900">
-      <div className="container-app home-section grid gap-8 md:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+      <div className="container-app clinic-section grid gap-8 md:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <Reveal>
-          <p className="home-label">Tim dokter</p>
-          <h2 className="home-heading">Kenali <em>dokter kami</em></h2>
+          <p className="clinic-label">Tim dokter</p>
+          <h2 className="clinic-heading">Kenali <em>dokter kami</em></h2>
           <p className="mb-6 max-w-sm leading-relaxed text-stone-600 dark:text-stone-300">
             Lihat profil dokter dan jadwal praktiknya sebelum memilih waktu kunjungan.
           </p>
@@ -164,9 +135,9 @@ function PatientStories({ stories }) {
   // Open with a full story while keeping brief reviews in the rotation.
   const ordered = [...stories].sort((a, b) => Number(a.message.length < 30) - Number(b.message.length < 30));
   return (
-    <section className="container-app home-section" aria-label="Testimoni pasien">
+    <section className="container-app clinic-section" aria-label="Testimoni pasien">
       <Reveal className="mx-auto max-w-4xl text-center">
-        <h2 className="home-label justify-center">Cerita pasien</h2>
+        <h2 className="clinic-label justify-center">Cerita pasien</h2>
         <div className="my-7 grid" aria-live="polite" aria-atomic="true">
           {ordered.map((story, i) => (
             <figure key={story._id} aria-hidden={i !== index}
@@ -200,9 +171,9 @@ function PatientStories({ stories }) {
 
 function Articles({ articles }) {
   return (
-    <section className="container-app home-section border-t border-stone-900/10 dark:border-white/10">
+    <section className="container-app clinic-section border-t border-stone-900/10 dark:border-white/10">
       <Reveal className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="home-heading !my-0">Artikel <em>terbaru</em></h2>
+        <h2 className="clinic-heading !my-0">Artikel <em>terbaru</em></h2>
         <SectionLink to="/blog">Semua artikel</SectionLink>
       </Reveal>
       <Reveal className="grid gap-8 md:grid-cols-3">
@@ -233,7 +204,7 @@ export default function Home() {
   const whatsapp = (settings.whatsapp || CLINIC.whatsappNumber).replace(/\D/g, "");
   const whatsappUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Halo ${settings.clinicName || CLINIC.name}, saya ingin konsultasi.`)}`;
   return (
-    <div className="home bg-white dark:bg-stone-950">
+    <div className="clinic-page home bg-white dark:bg-stone-950">
       <HomeHero whatsappUrl={whatsappUrl} />
       <Services />
       <Dentists />
@@ -242,12 +213,12 @@ export default function Home() {
       <section className="relative isolate overflow-hidden bg-stone-900 text-white">
         <img src={reception} alt="" loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover object-[65%_center]" />
         <div className="absolute inset-0 -z-10 bg-stone-950/65 md:bg-gradient-to-r md:from-stone-950/85 md:to-transparent md:bg-transparent" />
-        <Reveal className="container-app home-section">
-          <h2 className="home-heading max-w-lg !text-white">Kapan Anda ingin <em>berkunjung?</em></h2>
+        <Reveal className="container-app clinic-section">
+          <h2 className="clinic-heading max-w-lg !text-white">Kapan Anda ingin <em>berkunjung?</em></h2>
           <p className="mb-7 max-w-sm text-white/90">Buat janji online kapan saja atau tanyakan pilihan perawatan lewat WhatsApp.</p>
           <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
             <BookingLink />
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="home-link py-3">
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="clinic-link py-3">
               <MessageCircle size={18} aria-hidden="true" /> WhatsApp
             </a>
           </div>

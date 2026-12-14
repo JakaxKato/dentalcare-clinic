@@ -1,41 +1,34 @@
 import { Link } from "react-router-dom";
-import { Sparkles } from "lucide-react";
+import { ArrowUpRight, Clock3 } from "lucide-react";
 import { formatPriceRange } from "../../utils/format";
+import { Photo } from "../../pages/public/ClinicUI";
 
-const ServiceCard = ({ service }) => (
-  <Link
-    to={`/services/${service.slug}`}
-    className="card card-hover group flex flex-col overflow-hidden"
-  >
-    <div className="aspect-[16/10] overflow-hidden bg-gradient-to-br from-brand-50 to-amber-50">
-      {service.image ? (
-        <img
-          src={service.image}
-          alt={service.title}
-          loading="lazy"
-          className="h-full w-full object-cover transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center text-brand-300">
-          <Sparkles className="h-12 w-12" strokeWidth={1.2} />
-        </div>
-      )}
-    </div>
-    <div className="flex flex-1 flex-col p-5">
-      <h3 className="font-semibold text-stone-900 transition-colors group-hover:text-brand-700 dark:text-stone-100 dark:group-hover:text-brand-400">
-        {service.title}
-      </h3>
-      <p className="mt-1.5 line-clamp-2 flex-1 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-        {service.description} 
-      </p>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm font-semibold text-brand-700 dark:text-brand-400">
-          {formatPriceRange(service.priceRange)}
-        </span>
-        <span className="text-xs text-stone-400">{service.duration} mnt</span>
+export default function ServiceCard({ service }) {
+  return (
+    <Link
+      to={`/services/${service.slug}`}
+      className="group clinic-rule grid grid-cols-[24%_minmax(0,1fr)] items-center gap-4 border-t py-6 lg:gap-6 lg:py-8"
+    >
+      <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-brand-50 sm:aspect-square">
+        <Photo src={service.image} className="clinic-zoom" />
       </div>
-    </div>
-  </Link>
-);
-
-export default ServiceCard;
+      <div>
+        <h3 className="flex items-start justify-between gap-2 text-lg font-medium leading-tight tracking-tight lg:text-2xl lg:leading-tight">
+          {service.title} <ArrowUpRight aria-hidden="true" className="clinic-arrow mt-0.5" />
+        </h3>
+        <p className="clinic-muted mt-2 hidden sm:line-clamp-2">{service.description}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
+          <span className="font-medium text-brand-900 dark:text-brand-300">
+            {formatPriceRange(service.priceRange)}
+          </span>
+          {service.duration > 0 && (
+            <span className="inline-flex items-center gap-1.5">
+              <Clock3 size={14} aria-hidden="true" />
+              {service.duration} menit
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
