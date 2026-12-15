@@ -1,0 +1,24 @@
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.dash-title {
+  font-size: clamp(2.125rem, 3.75vw, 3.4rem);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.dash-title em {
+  font-family: Newsreader, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  @apply text-brand-900 dark:text-brand-300;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dash-title:not(.clinic-visible *) {
+    animation: clinic-rise 480ms var(--clinic-ease) backwards;
+  }
+}

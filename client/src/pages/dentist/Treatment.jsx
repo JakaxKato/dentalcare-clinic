@@ -28,6 +28,10 @@ const emptyInvoiceItem = () => ({ description: '', quantity: 1, unitPrice: 0 });
 
 const DentistTreatment = () => {
   const { id } = useParams();
+  return <TreatmentForm key={id} id={id} />;
+};
+
+const TreatmentForm = ({ id }) => {
   const navigate = useNavigate();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
@@ -70,7 +74,7 @@ const DentistTreatment = () => {
         });
       }
 
-      const invs = await invoiceService.list();
+      const invs = await invoiceService.list({ appointmentId: id });
       const ownInv = invs.find((i) => (i.appointmentId?._id || i.appointmentId) === id);
       setInvoice(ownInv || null);
       if (ownInv) {
@@ -92,6 +96,7 @@ const DentistTreatment = () => {
         }));
       }
     } catch (err) {
+      setAppt(null);
       toast.error(extractMessage(err, 'Gagal memuat data'));
     } finally {
       setLoading(false);
@@ -188,16 +193,25 @@ const DentistTreatment = () => {
     }
   };
 
-  if (loading || !appt) return <Loader />;
+  if (loading) return <Loader />;
+  if (!appt) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-4">
+        <p>Data tindakan tidak tersedia.</p>
+        <button onClick={reload} className="btn-secondary">Coba lagi</button>
+        <Link to="/dentist/dashboard" className="clinic-link">Kembali ke jadwal</Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4 max-w-5xl">
+    <div className="space-y-4 max-w-5xl [overflow-wrap:anywhere]">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <button onClick={() => navigate(-1)} className="text-sm text-stone-500 hover:text-stone-700 inline-flex items-center gap-1">
             <ArrowLeft className="w-4 h-4" /> Kembali
           </button>
-          <h2 className="text-2xl font-bold mt-1">Treatment — {appt.patientId?.name}</h2>
+          <h1 className="dash-title mt-3">Tindakan <em>{appt.patientId?.name}</em></h1>
           <p className="text-sm text-stone-500">
             {appt.serviceId?.title} · {formatDateTime(appt.appointmentDate, appt.appointmentTime)}
           </p>
@@ -205,13 +219,14 @@ const DentistTreatment = () => {
         <StatusBadge status={appt.status} />
       </div>
 
-      <div className="flex gap-1 border-b border-stone-200">
+      <div className="grid grid-cols-2 gap-1 border-b clinic-rule sm:flex">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-              tab === t.key ? 'border-brand-600 text-brand-700' : 'border-transparent text-stone-500 hover:text-stone-700'
+            aria-pressed={tab === t.key}
+            className={`px-3 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
+              tab === t.key ? 'border-brand-600 text-brand-900 dark:text-brand-300' : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             {t.label}
@@ -355,7 +370,7 @@ const PrescriptionEditor = ({ draft, setDraft, existing, onSave, saving, patient
               )}
             </div>
             <Input label="Nama Obat" value={it.drugName} onChange={(e) => updateItem(i, 'drugName', e.target.value)} placeholder="Amoxicillin 500mg" />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid gap-2 sm:grid-cols-3">
               <Input label="Dosis" value={it.dosage} onChange={(e) => updateItem(i, 'dosage', e.target.value)} placeholder="1 tablet" />
               <Input label="Frekuensi" value={it.frequency} onChange={(e) => updateItem(i, 'frequency', e.target.value)} placeholder="3x sehari" />
               <Input label="Durasi" value={it.duration} onChange={(e) => updateItem(i, 'duration', e.target.value)} placeholder="5 hari" />
@@ -434,14 +449,14 @@ const InvoiceEditor = ({ draft, setDraft, existing, onSave, saving }) => {
 
       <div className="space-y-2">
         {draft.items.map((it, i) => (
-          <div key={i} className="flex gap-2 items-end">
-            <div className="flex-1">
+          <div key={i} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] gap-2 items-end sm:grid-cols-[1fr_5rem_9rem_auto]">
+            <div className="col-span-3 sm:col-span-1">
               <Input label={i === 0 ? 'Deskripsi' : ''} value={it.description} onChange={(e) => updateItem(i, 'description', e.target.value)} placeholder="Scaling RA & RB" />
             </div>
-            <div className="w-20">
+            <div>
               <Input label={i === 0 ? 'Qty' : ''} type="number" min="1" value={it.quantity} onChange={(e) => updateItem(i, 'quantity', e.target.value)} />
             </div>
-            <div className="w-32">
+            <div>
               <Input label={i === 0 ? 'Harga Satuan' : ''} type="number" min="0" value={it.unitPrice} onChange={(e) => updateItem(i, 'unitPrice', e.target.value)} />
             </div>
             <button onClick={() => removeItem(i)} className="text-red-600 hover:text-red-700 pb-2.5" aria-label="Hapus item">

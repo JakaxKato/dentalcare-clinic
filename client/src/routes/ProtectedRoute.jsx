@@ -7,7 +7,7 @@ const ProtectedRoute = ({ roles, children }) => {
   const location = useLocation();
 
   if (loading) return <Loader fullScreen />;
-  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search + location.hash }} replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
   return children;
 };

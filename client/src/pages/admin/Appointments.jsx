@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -9,7 +10,9 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import Modal from '../../components/common/Modal';
+import Pagination from '../../components/common/Pagination';
 import { Input } from '../../components/common/Input';
+import usePagedList from '../../hooks/usePagedList';
 import { appointmentService } from '../../services';
 import { useToast } from '../../context/ToastContext';
 import { formatDateTime, formatDate, getClinicDateKey } from '../../utils/format';
@@ -17,8 +20,8 @@ import { extractMessage } from '../../services/api';
 
 const AdminAppointments = () => {
   const toast = useToast();
-  const [appts, setAppts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [params] = useSearchParams();
+  const attention = ['pending', 'leave'].includes(params.get('attention')) ? params.get('attention') : undefined;
   const [filter, setFilter] = useState('all');
   const [date, setDate] = useState('');
   const [view, setView] = useState('table');
@@ -30,19 +33,10 @@ const AdminAppointments = () => {
   const [rescheduleSaving, setRescheduleSaving] = useState(false);
   const [rescheduleRevision, setRescheduleRevision] = useState(0);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    const params = {};
-    if (filter !== 'all') params.status = filter;
-    if (date) params.date = date;
-    appointmentService
-      .list(params)
-      .then(setAppts)
-      .catch((err) => toast.error(extractMessage(err, 'Gagal memuat appointment')))
-      .finally(() => setLoading(false));
-  }, [date, filter, toast]);
-
-  useEffect(() => { load(); }, [load]);
+  const { data: appts, loading, error, reload: load, page, totalPages, setPage } = usePagedList(
+    appointmentService.listPaged,
+    attention ? { attention } : { status: filter === 'all' ? undefined : filter, date: date || undefined }
+  );
 
   useEffect(() => {
     if (!reschedule.open || !reschedule.data || !reschedule.date) {
@@ -189,11 +183,17 @@ const AdminAppointments = () => {
   };
 
   if (loading) return <Loader />;
+  if (error) return (
+    <div role="alert" className="space-y-3">
+      <p>{error}</p>
+      <button onClick={load} className="btn-secondary">Coba lagi</button>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <h2 className="text-2xl font-bold">Manajemen Appointment</h2>
+        <h1 className="dash-title">Janji temu <em>klinik</em></h1>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setView(view === 'table' ? 'calendar' : 'table')}
@@ -207,25 +207,35 @@ const AdminAppointments = () => {
             {view === 'table' ? 'Kalender' : 'Daftar'}
           </button>
           <button onClick={exportCSV} className="btn-secondary text-sm inline-flex items-center gap-1.5">
-            <Download className="w-4 h-4" /> Export CSV
+            <Download className="w-4 h-4" /> Ekspor CSV{totalPages > 1 ? ' halaman ini' : ''}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3 items-center">
-        <select className="input max-w-[200px]" value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">Semua Status</option>
-          <option value="pending">Pending</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
-        <input type="date" className="input max-w-[200px]" value={date} onChange={(e) => setDate(e.target.value)} />
-        {date && <button className="btn-ghost text-sm" onClick={() => setDate('')}>Reset</button>}
-      </div>
+      {attention ? (
+        <div className="clinic-tint flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-sm">
+          <p>
+            <strong>{attention === 'leave' ? 'Terdampak cuti dokter' : 'Menunggu konfirmasi'}</strong>
+            {' · '}Hari ini dan seterusnya
+          </p>
+          <Link className="underline underline-offset-4" to="/admin/appointments">Lihat semua janji temu</Link>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-3 items-center">
+          <select aria-label="Status janji temu" className="input max-w-[200px]" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">Semua Status</option>
+            <option value="pending">Menunggu</option>
+            <option value="confirmed">Dikonfirmasi</option>
+            <option value="completed">Selesai</option>
+            <option value="cancelled">Dibatalkan</option>
+          </select>
+          <input aria-label="Tanggal janji temu" type="date" className="input max-w-[200px]" value={date} onChange={(e) => setDate(e.target.value)} />
+          {date && <button className="btn-ghost text-sm" onClick={() => setDate('')}>Reset</button>}
+        </div>
+      )}
 
       {appts.length === 0 ? (
-        <EmptyState icon={CalendarDays} title="Tidak ada appointment" />
+        <EmptyState icon={CalendarDays} title="Tidak ada janji temu" />
       ) : view === 'calendar' ? (
         <div className="card p-3 md:p-5 overflow-x-auto">
           <div className="min-w-[760px]">
@@ -273,12 +283,12 @@ const AdminAppointments = () => {
                   <td className="px-3 py-3 text-right space-x-1 whitespace-nowrap">
                     <button onClick={() => setActive(a)} className="btn-ghost text-xs">Detail</button>
                     {a.status === 'pending' && (
-                      <button onClick={() => transition(a._id, 'confirmed')} className="btn-secondary text-xs">Confirm</button>
+                      <button onClick={() => transition(a._id, 'confirmed')} className="btn-secondary text-xs">Konfirmasi</button>
                     )}
                     {['pending', 'confirmed'].includes(a.status) && (
                       <>
-                        <button onClick={() => openReschedule(a)} className="btn-ghost text-xs">Reschedule</button>
-                        <button onClick={() => transition(a._id, 'cancelled')} className="btn-danger text-xs">Cancel</button>
+                        <button onClick={() => openReschedule(a)} className="btn-ghost text-xs">Ubah jadwal</button>
+                        <button onClick={() => transition(a._id, 'cancelled')} className="btn-danger text-xs">Batalkan</button>
                       </>
                     )}
                     <button onClick={() => remove(a._id)} className="btn-danger text-xs">Hapus</button>
@@ -289,6 +299,8 @@ const AdminAppointments = () => {
           </table>
         </div>
       )}
+
+      <Pagination page={page} totalPages={totalPages} setPage={setPage} />
 
       <Modal open={!!active} onClose={() => setActive(null)} title="Detail Appointment" size="lg">
         {active && (

@@ -1,4 +1,5 @@
 const asyncHandler = require('express-async-handler');
+const { isObjectIdOrHexString } = require('mongoose');
 const Invoice = require('../models/Invoice');
 const Appointment = require('../models/Appointment');
 const Service = require('../models/Service');
@@ -11,6 +12,7 @@ const {
   syncDownPaymentToInvoice,
 } = require('../utils/invoicePayment');
 const { deriveInvoicePaymentStatus } = require('../utils/payment');
+const { outstandingInvoiceFilter } = require('../utils/dashboard');
 
 const recalc = (items, discount = 0, taxRate = 0) => {
   const subtotal = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
@@ -129,6 +131,15 @@ const listInvoices = asyncHandler(async (req, res) => {
 
   if (req.query.status) filter.paymentStatus = req.query.status;
   if (req.query.patientId && req.user.role === 'admin') filter.patientId = req.query.patientId;
+  if (req.query.appointmentId !== undefined) {
+    if (!isObjectIdOrHexString(req.query.appointmentId)) throw new ApiError(400, 'ID janji temu tidak valid');
+    filter.appointmentId = req.query.appointmentId;
+  }
+  if (req.query.attention !== undefined) {
+    if (req.user.role !== 'admin') throw new ApiError(403, 'Admin only');
+    if (req.query.attention !== 'outstanding') throw new ApiError(400, 'Filter tagihan tidak valid');
+    filter.$and = [outstandingInvoiceFilter()];
+  }
 
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
@@ -139,7 +150,7 @@ const listInvoices = asyncHandler(async (req, res) => {
     .populate('patientId', 'name email phone')
     .populate('dentistId', 'name')
     .populate({ path: 'appointmentId', select: 'appointmentDate appointmentTime serviceId', populate: { path: 'serviceId', select: 'title' } })
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
     .skip(skip)
     .limit(limit);
   res.json({ success: true, count: total, page, totalPages: Math.ceil(total / limit), data: list });

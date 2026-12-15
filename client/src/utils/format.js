@@ -24,8 +24,9 @@ export const formatDateShort = (d) => formatDate(d, { day: '2-digit', month: 'sh
 
 export const formatDateTime = (d, time) => {
   if (!d) return '-';
-  const datePart = formatDate(d, { dateStyle: 'long' });
-  return time ? `${datePart}, ${time}` : datePart;
+  // appointmentDate stores the calendar day in UTC. Only the separate clock field is local.
+  const datePart = formatDate(d, { dateStyle: 'long', timeZone: 'UTC' });
+  return time ? `${datePart}, ${time} WIB` : datePart;
 };
 
 const clinicDateFormat = new Intl.DateTimeFormat('en-CA', {

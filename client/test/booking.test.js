@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { formatDateTime } from '../src/utils/format.js';
 import { bookingReturnState, initialBooking, reconcileTime, updateBooking, formatVisitDate } from '../src/utils/booking.js';
 
 const visit = {
@@ -41,4 +42,9 @@ test('a taken slot is cleared without dropping other visit details', () => {
 
 test('visit date uses the clinic time zone', () => {
   assert.equal(formatVisitDate('2026-12-27T18:30:00Z'), '28 Desember 2026');
+});
+
+test('scheduled date is the stored UTC calendar day, with a separate Jakarta clock', () => {
+  assert.equal(formatDateTime('2026-12-31T00:00:00Z', '09:00'), '31 Desember 2026, 09:00 WIB');
+  assert.equal(formatDateTime('2026-12-31T21:30:00Z', '16:30'), '31 Desember 2026, 16:30 WIB');
 });

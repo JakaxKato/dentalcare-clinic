@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Receipt } from 'lucide-react';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import Modal from '../../components/common/Modal';
+import Pagination from '../../components/common/Pagination';
 import Input from '../../components/common/Input';
+import usePagedList from '../../hooks/usePagedList';
 import { invoiceService } from '../../services';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/format';
 import { extractMessage } from '../../services/api';
 
 const formatIDR = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const paymentLabels = {
+  paid: 'Lunas', unpaid: 'Belum lunas', partial: 'Sebagian', refunded: 'Dikembalikan', cancelled: 'Dibatalkan',
+};
 
 const statusStyle = {
   paid: 'bg-green-100 text-green-700',
@@ -21,21 +27,13 @@ const statusStyle = {
 
 const InvoiceList = ({ isAdmin = false }) => {
   const toast = useToast();
-  const [list, setList] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [params] = useSearchParams();
+  const outstanding = isAdmin && params.get('attention') === 'outstanding';
+  const { data: list, loading, error, reload: load, page, totalPages, setPage } = usePagedList(
+    invoiceService.listPaged, { attention: outstanding ? 'outstanding' : undefined }
+  );
   const [active, setActive] = useState(null);
   const [payment, setPayment] = useState({ amountPaid: 0, paymentMethod: '' });
-
-  const load = useCallback(() => {
-    setLoading(true);
-    invoiceService
-      .list()
-      .then(setList)
-      .catch((err) => toast.error(extractMessage(err, 'Gagal memuat invoice')))
-      .finally(() => setLoading(false));
-  }, [toast]);
-
-  useEffect(() => { load(); }, [load]);
 
   const handleDownload = async (inv) => {
     try {
@@ -78,13 +76,25 @@ const InvoiceList = ({ isAdmin = false }) => {
   };
 
   if (loading) return <Loader />;
+  if (error) return (
+    <div role="alert" className="space-y-3">
+      <p>{error}</p>
+      <button onClick={load} className="btn-secondary">Coba lagi</button>
+    </div>
+  );
 
   return (
     <div className="space-y-4">
-      <h2 className="text-2xl font-bold">{isAdmin ? 'Invoice (Semua)' : 'Invoice Saya'}</h2>
+      <h1 className="dash-title">Tagihan <em>{outstanding ? 'belum lunas' : isAdmin ? 'klinik' : 'saya'}</em></h1>
+      {outstanding && (
+        <div className="clinic-tint flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-sm">
+          <p>Belum dibayar atau baru dibayar sebagian · Semua periode</p>
+          <Link className="underline underline-offset-4" to="/admin/invoices">Lihat semua tagihan</Link>
+        </div>
+      )}
 
       {list.length === 0 ? (
-        <EmptyState icon={Receipt} title="Belum ada invoice" />
+        <EmptyState icon={Receipt} title={outstanding ? 'Tidak ada tagihan yang perlu ditindaklanjuti' : 'Belum ada tagihan'} />
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
@@ -118,7 +128,7 @@ const InvoiceList = ({ isAdmin = false }) => {
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-block px-2 py-0.5 rounded-full text-xs ${statusStyle[inv.paymentStatus] || ''}`}>
-                      {inv.paymentStatus}
+                      {paymentLabels[inv.paymentStatus] || inv.paymentStatus}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -133,6 +143,8 @@ const InvoiceList = ({ isAdmin = false }) => {
           </table>
         </div>
       )}
+
+      <Pagination page={page} totalPages={totalPages} setPage={setPage} />
 
       <Modal open={!!active} onClose={() => setActive(null)} title={`Pembayaran ${active?.invoiceNumber}`}>
         {active && (

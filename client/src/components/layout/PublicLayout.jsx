@@ -17,7 +17,7 @@ const PublicLayout = () => {
         <Outlet />
       </main>
       <Footer />
-      <WhatsAppFAB />
+      {!['/login', '/register'].includes(pathname) && <WhatsAppFAB />}
     </div>
   );
 };

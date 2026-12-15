@@ -1,5 +1,8 @@
-.clinic-page {
+:root {
   --clinic-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.clinic-page {
   overflow-wrap: anywhere;
   @apply bg-white dark:bg-stone-950;
 }
