@@ -55,6 +55,16 @@ const getDateKeyInTimeZone = (date = new Date(), timeZone = CLINIC_TIME_ZONE) =>
   return `${values.year}-${values.month}-${values.day}`;
 };
 
+// Visits store a calendar day at UTC midnight and a separate HH:mm in WIB.
+// Only timestamps (such as User.createdAt) need the actual midnight instant.
+const getClinicDay = (now = new Date()) => ({
+  ...dateRangeUtc(getDateKeyInTimeZone(now)),
+  time: clinicClock.format(now),
+});
+
+const getClinicMonthStart = (dayKey) =>
+  new Date(`${dayKey.slice(0, 7)}-01T00:00:00+07:00`);
+
 const getFirstBookableMinute = (dateKey, now = new Date()) =>
   dateKey === getDateKeyInTimeZone(now) ? toMinutes(clinicClock.format(now)) + 1 : 0;
 
@@ -144,6 +154,8 @@ module.exports = {
   toDateKey,
   dateRangeUtc,
   getDateKeyInTimeZone,
+  getClinicDay,
+  getClinicMonthStart,
   getFirstBookableMinute,
   getDayCode,
   getSchedule,

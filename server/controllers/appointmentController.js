@@ -7,12 +7,15 @@ const ApiError = require("../utils/ApiError");
 const DentistLeave = require("../models/DentistLeave");
 const { runReminderJob } = require("../utils/reminderJob");
 const { dentistHasPatientRelation } = require("../utils/accessPolicy");
+const { attentionFilter } = require("../utils/dashboard");
 const { canTransition, getTransitionPermissions } = require("../utils/appointmentStatus");
 const { bookingReservation, isReservationConflict } = require("../utils/bookingReservations");
 const {
   toMinutes,
   dateRangeUtc,
   getDateKeyInTimeZone,
+  getClinicDay,
+  getClinicMonthStart,
   getFirstBookableMinute,
   getSchedule,
   isWorkingDay,
@@ -200,6 +203,10 @@ const listAppointments = asyncHandler(async (req, res) => {
   }
   if (req.query.dentistId && req.user.role === "admin")
     filter.dentistId = req.query.dentistId;
+  if (req.query.attention !== undefined) {
+    if (req.user.role !== "admin") throw new ApiError(403, "Admin only");
+    filter.$and = [await attentionFilter(req.query.attention)];
+  }
 
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
@@ -210,7 +217,7 @@ const listAppointments = asyncHandler(async (req, res) => {
     .populate("patientId", "name email phone avatar")
     .populate("dentistId", "name email avatar")
     .populate("serviceId", "title slug duration priceRange")
-    .sort({ appointmentDate: 1, appointmentTime: 1 })
+    .sort({ appointmentDate: 1, appointmentTime: 1, _id: 1 })
     .skip(skip)
     .limit(limit);
 
@@ -264,8 +271,8 @@ const getAppointment = asyncHandler(async (req, res) => {
 
   const isOwner =
     req.user.role === "admin" ||
-    appt.patientId._id.toString() === req.user._id.toString() ||
-    appt.dentistId._id.toString() === req.user._id.toString();
+    (req.user.role === "patient" && appt.patientId?._id.equals(req.user._id)) ||
+    (req.user.role === "dentist" && appt.dentistId?._id.equals(req.user._id));
   if (!isOwner)
     throw new ApiError(403, "Not authorized to view this appointment");
 
@@ -281,18 +288,20 @@ const updateStatus = asyncHandler(async (req, res) => {
   const appt = await Appointment.findById(req.params.id);
   if (!appt) throw new ApiError(404, "Appointment not found");
 
+  const perms = getTransitionPermissions({
+    role: req.user.role,
+    appt,
+    currentUserId: req.user._id,
+  });
+  if (!perms.isAdmin && !perms.isAssignedDentist && !perms.isOwningPatient) {
+    throw new ApiError(403, "Not authorized to update this appointment");
+  }
   if (!canTransition(appt.status, status)) {
     throw new ApiError(
       400,
       `Cannot transition from ${appt.status} to ${status}`,
     );
   }
-
-  const perms = getTransitionPermissions({
-    role: req.user.role,
-    appt,
-    currentUserId: req.user._id,
-  });
 
   if (status === "confirmed" && !perms.canConfirm) {
     throw new ApiError(403, "Only admin or assigned dentist can confirm appointments");
@@ -416,7 +425,8 @@ const deleteAppointment = asyncHandler(async (req, res) => {
 // @desc    Stats for admin dashboard
 // @route   GET /api/appointments/stats
 const stats = asyncHandler(async (_req, res) => {
-  const todayRange = dateRangeUtc(getDateKeyInTimeZone());
+  const now = new Date();
+  const todayRange = getClinicDay(now);
   const [
     totalAppointments,
     pending,
@@ -439,7 +449,8 @@ const stats = asyncHandler(async (_req, res) => {
     User.countDocuments({
       role: "patient",
       createdAt: {
-        $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+        $gte: getClinicMonthStart(todayRange.key),
+        $lte: now,
       },
     }),
     Appointment.aggregate([
@@ -549,6 +560,7 @@ const getPatientOdontogram = asyncHandler(async (req, res) => {
 
   const latest = await Appointment.findOne({
     patientId: req.params.patientId,
+    ...(hasRelation && { dentistId: req.user._id }),
     odontogram: { $exists: true, $ne: [] },
   })
     .sort({ appointmentDate: -1, appointmentTime: -1 })

@@ -11,11 +11,11 @@ const AUTH_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: (process.env.APP_ENV || process.env.NODE_ENV) === 'production',
   sameSite: 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000,
   path: '/',
 };
 
-const setAuthCookie = (res, token) => res.cookie(AUTH_COOKIE, token, AUTH_COOKIE_OPTIONS);
+const setAuthCookie = (res, token) =>
+  res.cookie(AUTH_COOKIE, token, { ...AUTH_COOKIE_OPTIONS, maxAge: 7 * 24 * 60 * 60 * 1000 });
 const clearAuthCookie = (res) => res.clearCookie(AUTH_COOKIE, AUTH_COOKIE_OPTIONS);
 
 const hashToken = (raw) => crypto.createHash('sha256').update(raw).digest('hex');

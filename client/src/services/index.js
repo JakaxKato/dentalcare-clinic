@@ -48,6 +48,7 @@ export const appointmentService = {
     api.get(`/appointments/${id}/reschedule-availability`, { params: { date } }).then((r) => r.data.data),
   list: (params = {}) =>
     api.get("/appointments", { params }).then((r) => r.data.data),
+  listPaged: (params = {}) => api.get("/appointments", { params }).then((r) => r.data),
   mine: () => fetchMyAppointmentPage().then((page) => page.data),
   minePaged: fetchMyAppointmentPage,
   get: (id) => api.get(`/appointments/${id}`).then((r) => r.data.data),
@@ -150,6 +151,7 @@ export const invoiceService = {
   create: (data) => api.post("/invoices", data).then((r) => r.data.data),
   list: (params = {}) =>
     api.get("/invoices", { params }).then((r) => r.data.data),
+  listPaged: (params = {}) => api.get("/invoices", { params }).then((r) => r.data),
   get: (id) => api.get(`/invoices/${id}`).then((r) => r.data.data),
   update: (id, data) =>
     api.put(`/invoices/${id}`, data).then((r) => r.data.data),

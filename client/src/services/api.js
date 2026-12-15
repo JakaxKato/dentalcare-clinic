@@ -7,7 +7,8 @@ const api = axios.create({ baseURL, withCredentials: true });
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response && err.response.status === 401) {
+    // A guest's initial session check must not log out a subsequent sign-in.
+    if (err.response?.status === 401 && err.config?.url !== '/auth/me') {
       const path = window.location.pathname;
       if (!path.startsWith('/login') && !path.startsWith('/register')) {
         window.dispatchEvent(new CustomEvent('auth:unauthorized'));

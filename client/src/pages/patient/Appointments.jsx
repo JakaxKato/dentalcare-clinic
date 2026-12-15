@@ -6,6 +6,7 @@ import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import Modal from '../../components/common/Modal';
 import DpButton from '../../components/payment/DpButton';
+import useAppointmentDetail from '../../hooks/useAppointmentDetail';
 import { appointmentService } from '../../services';
 import { useToast } from '../../context/ToastContext';
 import { formatDateTime } from '../../utils/format';
@@ -28,7 +29,7 @@ const PatientAppointments = () => {
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
-  const [selected, setSelected] = useState(null);
+  const { selected, setSelected, close } = useAppointmentDetail();
   const calendarLink = getAppointmentCalendarLink(selected);
 
   const load = () => setRevision((current) => current + 1);
@@ -70,9 +71,9 @@ const PatientAppointments = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold">Riwayat Appointment</h2>
+        <h1 className="dash-title">Riwayat <em>janji temu</em></h1>
         <Link to="/appointment" className="btn-primary text-sm inline-flex items-center gap-1.5">
-          <Plus className="w-4 h-4" /> Booking Baru
+          <Plus className="w-4 h-4" /> Buat Janji Temu
         </Link>
       </div>
 
@@ -83,7 +84,7 @@ const PatientAppointments = () => {
             aria-pressed={filter === status}
             onClick={() => { setFilter(status); setPage(1); }}
             className={`px-3 py-1.5 rounded-full text-sm font-medium ${
-              filter === status ? 'bg-brand-600 text-white' : 'bg-white text-stone-700 border border-stone-200'
+              filter === status ? 'bg-brand-500 text-black' : 'bg-white text-stone-700 border border-stone-200'
             }`}
           >
             {label}
@@ -99,12 +100,12 @@ const PatientAppointments = () => {
           <button onClick={load} className="btn-secondary text-sm">Coba lagi</button>
         </div>
       ) : result.data.length === 0 ? (
-        <EmptyState icon={CalendarDays} title="Tidak ada appointment" description="Coba filter lain atau buat booking baru." />
+        <EmptyState icon={CalendarDays} title="Tidak ada janji temu" description="Coba filter lain atau buat janji baru." />
       ) : (
         <div className="card divide-y divide-stone-100">
           {result.data.map((a) => (
             <div key={a._id} className="p-4 flex flex-wrap items-center gap-4 justify-between">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-auto sm:basis-48">
                 <p className="font-semibold">{a.serviceId?.title || '-'}</p>
                 <p className="text-sm text-stone-500">
                   {a.dentistId?.name || '-'} · {formatDateTime(a.appointmentDate, a.appointmentTime)}
@@ -145,7 +146,7 @@ const PatientAppointments = () => {
         </nav>
       )}
 
-      <Modal open={!!selected} onClose={() => setSelected(null)} title="Detail Appointment" size="lg">
+      <Modal open={!!selected} onClose={close} title="Detail Janji Temu" size="lg">
         {selected && (
           <div className="space-y-3 text-sm">
             <div className="grid grid-cols-2 gap-3">

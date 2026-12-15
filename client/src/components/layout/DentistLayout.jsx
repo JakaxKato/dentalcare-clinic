@@ -1,4 +1,4 @@
-import { LayoutDashboard, CalendarDays, CalendarOff } from "lucide-react";
+import { LayoutDashboard, CalendarDays, CalendarOff, Receipt } from "lucide-react";
 import DashboardLayout from "./DashboardLayout";
 
 const navItems = [
@@ -8,11 +8,12 @@ const navItems = [
     icon: LayoutDashboard,
     end: true,
   },
-  { to: "/dentist/appointments", label: "Appointment", icon: CalendarDays },
+  { to: "/dentist/appointments", label: "Janji Temu", icon: CalendarDays },
   { to: "/dentist/schedule", label: "Jadwal Cuti", icon: CalendarOff },
+  { to: "/dentist/invoices", label: "Tagihan", icon: Receipt },
 ];
 
 const DentistLayout = () => (
-  <DashboardLayout navItems={navItems} title="Dentist" />
+  <DashboardLayout navItems={navItems} title="Dokter" />
 );
 export default DentistLayout;

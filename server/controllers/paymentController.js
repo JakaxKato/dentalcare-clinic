@@ -3,17 +3,13 @@ const { randomBytes } = require('node:crypto');
 const Appointment = require('../models/Appointment');
 const ApiError = require('../utils/ApiError');
 const { hasMidtrans, getSnap, getTransactionStatus } = require('../utils/midtrans');
+const { getDpAmount, canPayDp } = require('../utils/deposit');
 const {
-  computeDp,
   hasValidSignature,
   mapMidtransStatus,
 } = require('../utils/payment');
 const { syncDownPaymentToInvoice } = require('../utils/invoicePayment');
 
-const DEFAULT_DP_PERCENT = Number(process.env.DP_PERCENT || 30);
-const MIN_DP_AMOUNT = Number(process.env.DP_MIN_AMOUNT || 25000);
-const getDpAmount = (priceRange) =>
-  computeDp(priceRange, DEFAULT_DP_PERCENT, MIN_DP_AMOUNT);
 const isProductionRuntime = () => process.env.NODE_ENV === 'production';
 
 const updateDeposit = (appt, changes, bookingFilter = {}) => Appointment.findOneAndUpdate(
@@ -247,16 +243,16 @@ const getDpStatus = asyncHandler(async (req, res) => {
   );
   if (!appt) throw new ApiError(404, 'Appointment not found');
 
-  const isAllowed =
-    req.user.role === 'admin' ||
-    appt.patientId.toString() === req.user._id.toString() ||
-    appt.dentistId.toString() === req.user._id.toString();
+  const isPatient = req.user.role === 'patient' && appt.patientId.equals(req.user._id);
+  const isAllowed = req.user.role === 'admin' || isPatient ||
+    (req.user.role === 'dentist' && appt.dentistId.equals(req.user._id));
   if (!isAllowed) throw new ApiError(403, 'Not authorized');
 
   res.json({
     success: true,
     data: {
       downPayment: appt.downPayment,
+      canPayDp: isPatient && canPayDp(appt),
       suggestedAmount: getDpAmount(appt.serviceId?.priceRange),
       clientKey: process.env.MIDTRANS_CLIENT_KEY || null,
       midtransEnabled: hasMidtrans(),

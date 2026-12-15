@@ -18,6 +18,7 @@ tags:
   - name: Users
   - name: Dentists
   - name: Services
+  - name: Dashboard
   - name: Appointments
   - name: Prescriptions
   - name: Invoices
@@ -322,10 +323,48 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Service' }
 
+  /api/dashboard/admin:
+    get:
+      tags: [Dashboard]
+      summary: Tindakan dan statistik klinik (admin)
+      description: |
+        Periode grafik dihitung sampai hari ini menurut waktu Jakarta, berdasarkan tanggal kunjungan.
+        Terjadwal mencakup pending, confirmed, dan completed. Hari kosong bernilai nol.
+        Jumlah tindakan mengikuti filter attention pada janji temu dan tagihan, terpisah dari periode grafik.
+      parameters:
+        - in: query
+          name: period
+          schema: { type: string, enum: [7d, 30d, month], default: 7d }
+      responses:
+        '200': { description: 'Tanggal awal dan akhir, actions, trend, dan topServices (maksimal 5)' }
+        '400': { description: Periode tidak valid }
+        '403': { description: Khusus admin }
+
+  /api/dashboard/patient:
+    get:
+      tags: [Dashboard]
+      summary: Ringkasan kunjungan pasien yang masuk
+      responses:
+        '200': { description: 'Jumlah kunjungan, nextVisit (null jika kosong), dan maksimal lima kunjungan mendatang termasuk ketersediaan DP' }
+        '403': { description: Khusus pasien }
+
+  /api/dashboard/dentist:
+    get:
+      tags: [Dashboard]
+      summary: Jadwal hari ini (WIB) untuk dokter yang masuk
+      responses:
+        '200': { description: 'Jumlah kunjungan mendatang dan selesai, serta jadwal hari ini menurut jam' }
+        '403': { description: Khusus dokter }
+
   /api/appointments:
     get:
       tags: [Appointments]
       summary: List appointment (filter per role)
+      parameters:
+        - in: query
+          name: attention
+          description: Khusus admin. Janji mulai hari ini yang menunggu konfirmasi atau aktif saat dokter cuti.
+          schema: { type: string, enum: [pending, leave] }
       responses: { '200': { description: OK } }
     post:
       tags: [Appointments]
@@ -455,6 +494,15 @@ paths:
     get:
       tags: [Invoices]
       summary: Daftar invoice
+      parameters:
+        - in: query
+          name: appointmentId
+          description: Batasi hasil ke janji temu tertentu sesuai akses pengguna.
+          schema: { type: string }
+        - in: query
+          name: attention
+          description: Khusus admin. Tagihan unpaid atau partial dengan sisa pembayaran positif, semua periode.
+          schema: { type: string, enum: [outstanding] }
       responses: { '200': { description: OK } }
     post:
       tags: [Invoices]
