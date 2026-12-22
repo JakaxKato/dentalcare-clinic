@@ -34,10 +34,9 @@ const DentistDetail = () => {
           <EmptyState icon={AlertTriangle} title="Dokter tidak ditemukan" description={error} />
         ) : (
           <>
-            <Reveal className="clinic-tint flex flex-col gap-6 rounded-3xl p-6 sm:flex-row sm:items-center sm:gap-10 lg:p-12">
-              <DentistAvatar user={user} className="h-28 w-28 sm:h-40 sm:w-40 lg:h-48 lg:w-48" />
+            <Reveal className="clinic-rule flex flex-col gap-6 border-b py-8 sm:flex-row sm:items-center sm:gap-10 lg:py-14">
+              <DentistAvatar user={user} className="h-24 w-24 sm:h-36 sm:w-36 [&_span]:text-4xl" />
               <div>
-                <p className="clinic-label">Profil dokter</p>
                 <h1 className="clinic-heading !mb-3">{user.name}</h1>
                 <p className="text-lg text-brand-900 dark:text-brand-300">
                   {profile?.specialization || "Dokter gigi umum"}

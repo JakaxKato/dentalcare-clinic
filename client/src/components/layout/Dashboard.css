@@ -5,7 +5,7 @@ body:has(dialog[open]) {
 .dash-title {
   font-size: clamp(2.125rem, 3.75vw, 3.4rem);
   line-height: 1.12;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -21,4 +21,8 @@ body:has(dialog[open]) {
   .dash-title:not(.clinic-visible *) {
     animation: clinic-rise 480ms var(--clinic-ease) backwards;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clinic-visible > header { animation: clinic-rise 220ms var(--clinic-ease); }
 }

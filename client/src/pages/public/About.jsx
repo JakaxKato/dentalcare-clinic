@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Clock3, MapPin } from "lucide-react";
 import { CLINIC } from "../../config/clinic";
 import { useClinic } from "../../context/ClinicContext";
-import { BookingLink, PageHero, Reveal } from "./ClinicUI";
+import { BookingLink, PageHero, Photo, Reveal } from "./ClinicUI";
 import reception from "../../assets/home/studio.webp";
 import consultation from "../../assets/home/konsultasi.webp";
 
@@ -34,7 +34,7 @@ export default function About() {
         action={
           <>
             <BookingLink />
-            <Link to="/dentists" className="clinic-link hover:!text-brand-300">
+            <Link to="/dentists" className="clinic-link border-b border-brand-600">
               Kenali dokter <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </>
@@ -44,16 +44,15 @@ export default function About() {
         perawatan dengan tenang.
       </PageHero>
       <section className="container-app clinic-section grid items-center gap-8 md:grid-cols-[0.9fr_1fr] lg:gap-24">
-        <Reveal className="overflow-hidden rounded-3xl">
-          <img
+        <Reveal className="overflow-hidden rounded-xl">
+          <Photo
             src={consultation}
             loading="lazy"
-            alt="Ilustrasi dokter menjelaskan perawatan gigi kepada anak"
+            alt="Ilustrasi dokter dan pengunjung saat konsultasi"
             className="aspect-[5/4] w-full object-cover md:aspect-[4/5]"
           />
         </Reveal>
         <Reveal>
-          <p className="clinic-label">Pendekatan kami</p>
           <h2 className="clinic-heading">
             Dimulai dengan <em>mendengarkan</em>
           </h2>

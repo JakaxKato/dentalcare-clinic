@@ -1,3 +1,4 @@
+import Transition from "../../components/common/Transition";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -55,7 +56,7 @@ function MessageForm({ name, whatsapp }) {
     );
   };
   return (
-    <form onSubmit={compose} className="clinic-tint space-y-5 rounded-3xl p-5 sm:p-8 lg:p-10">
+    <form onSubmit={compose} className="clinic-tint space-y-5 rounded-xl p-5 sm:p-8 lg:p-10">
       <div>
         <h2 className="text-3xl font-medium tracking-tight">
           Tulis <em>pesan</em>
@@ -114,9 +115,8 @@ export default function Contact() {
     <div className="clinic-page">
       <div className="container-app clinic-content grid items-center gap-10 lg:grid-cols-[1fr_0.95fr] lg:gap-24">
         <Reveal>
-          <p className="clinic-label">{name}</p>
           <h1 className="clinic-title mb-5 mt-6">
-            Hubungi <em>kami</em>
+            Hubungi <em>{name}</em>
           </h1>
           <p className="clinic-copy">
             Punya pertanyaan tentang perawatan, biaya, atau jadwal? Tim klinik siap membantu.
@@ -179,7 +179,6 @@ export default function Contact() {
       <section className="clinic-tint scroll-mt-16" id="lokasi">
         <div className="container-app grid items-center gap-8 py-14 md:grid-cols-[0.75fr_1fr] lg:gap-20">
           <Reveal>
-            <p className="clinic-label">Lokasi</p>
             <h2 className="clinic-heading">
               Kunjungi <em>klinik</em>
             </h2>
@@ -198,9 +197,9 @@ export default function Contact() {
                 ))}
               </div>
             )}
-            <p aria-live="polite" className="clinic-copy">
+            <Transition as="p" key={address} aria-live="polite" className="clinic-copy">
               {address}
-            </p>
+            </Transition>
             <a
               className="clinic-link mt-5 border-b border-brand-500 pb-1"
               href={`https://www.google.com/maps/search/?api=1&query=${query}`}

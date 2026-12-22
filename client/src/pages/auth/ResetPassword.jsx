@@ -1,3 +1,4 @@
+import { AccountPage, AccountSubmit } from './AccountPage';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Input from '../../components/common/Input';
@@ -23,13 +24,13 @@ const ResetPassword = () => {
       return;
     }
     if (form.password !== form.confirm) {
-      toast.error('Konfirmasi password tidak cocok');
+      toast.error('Konfirmasi kata sandi tidak cocok');
       return;
     }
     setLoading(true);
     try {
       await authService.resetPassword(token, form.password);
-      toast.success('Password berhasil diubah. Silakan login.');
+      toast.success('Kata sandi berhasil diubah. Silakan masuk.');
       navigate('/login', { replace: true });
     } catch (err) {
       toast.error(extractMessage(err, 'Reset password gagal'));
@@ -39,18 +40,13 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md card p-8">
-        <h1 className="text-2xl font-bold text-center">Reset Password</h1>
-        {validToken ? (
-          <p className="text-stone-600 text-sm text-center mt-2">Masukkan password baru Anda.</p>
-        ) : (
-          <p className="text-stone-600 text-sm text-center mt-2">Tautan reset tidak valid. Minta tautan baru dari halaman login.</p>
-        )}
+    <AccountPage title={<>Kata sandi <em>baru</em></>} subtitle={validToken
+      ? "Gunakan minimal 8 karakter."
+      : <>Tautan ini tidak valid. <Link className="underline" to="/forgot-password">Minta tautan baru</Link></>}>
         {validToken && (
           <form onSubmit={submit} className="mt-6 space-y-4">
             <Input
-              label="Password baru"
+              label="Kata sandi baru"
               type="password"
               name="password"
               value={form.password}
@@ -61,7 +57,7 @@ const ResetPassword = () => {
               minLength={8}
             />
             <Input
-              label="Konfirmasi password"
+              label="Konfirmasi kata sandi"
               type="password"
               name="confirm"
               value={form.confirm}
@@ -71,16 +67,13 @@ const ResetPassword = () => {
               autoComplete="new-password"
               minLength={8}
             />
-            <button type="submit" disabled={loading} className="btn-primary w-full">
-              {loading ? 'Memproses...' : 'Simpan Password Baru'}
-            </button>
+            <AccountSubmit busy={loading}>Simpan kata sandi</AccountSubmit>
           </form>
         )}
         <p className="text-sm text-center text-stone-600 mt-5">
-          <Link to="/login" className="text-brand-600 font-medium hover:underline">Kembali ke login</Link>
+          <Link to="/login" className="clinic-link underline underline-offset-4">Kembali untuk masuk</Link>
         </p>
-      </div>
-    </div>
+    </AccountPage>
   );
 };
 

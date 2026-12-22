@@ -1,45 +1,13 @@
-import { useState } from "react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight,
-  Clock3, MapPin, MessageCircle,
-} from "lucide-react";
-import { BookingLink } from "./ClinicUI";
-import { CLINIC } from "../../config/clinic";
+import { ArrowDown, ArrowUpRight, Clock3, MapPin, MessageCircle } from "lucide-react";
+import { motion, useScroll, useTransform, useReducedMotion } from "motion/react";
 import { useClinic } from "../../context/ClinicContext";
+import { CLINIC } from "../../config/clinic";
+import { BookingLink } from "./ClinicUI";
+import { timing, transition, reveal } from "../../utils/motion";
+import { photoSet } from "../../utils/photography";
 import smile from "../../assets/home/senyum.webp";
-import reception from "../../assets/home/studio.webp";
-import treatment from "../../assets/home/perawatan.webp";
-
-const gallery = [
-  { src: smile, alt: "Pasien tersenyum saat berkonsultasi di kursi perawatan" },
-  { src: reception, alt: "Ruang tunggu dan meja resepsionis" },
-  { src: treatment, alt: "Ruang perawatan gigi dengan jendela menghadap taman" },
-];
-
-export function SlideControls({ index, total, label, onChange }) {
-  if (total < 2) return null;
-  return (
-    <div className="home-controls flex items-center gap-2">
-      <button type="button" aria-label={`${label} sebelumnya`} onClick={() => onChange((index + total - 1) % total)}>
-        <ArrowLeft aria-hidden="true" size={19} />
-      </button>
-      <button type="button" aria-label={`${label} berikutnya`} onClick={() => onChange((index + 1) % total)}>
-        <ArrowRight aria-hidden="true" size={19} />
-      </button>
-      <div className="ml-3 flex items-center gap-3 text-sm font-medium tabular-nums" aria-hidden="true">
-        {String(index + 1).padStart(2, "0")}
-        <div className="home-track h-0.5 w-20">
-          <div
-            className="h-full origin-left bg-brand-500 transition-transform duration-500 ease-out"
-            style={{ transform: `scaleX(${(index + 1) / total})` }}
-          />
-        </div>
-        <span className="opacity-75">{String(total).padStart(2, "0")}</span>
-      </div>
-    </div>
-  );
-}
 
 function ClinicInfo({ settings, whatsappUrl }) {
   return (
@@ -71,46 +39,44 @@ function ClinicInfo({ settings, whatsappUrl }) {
   );
 }
 
+
 export default function HomeHero({ whatsappUrl }) {
   const { settings } = useClinic();
-  const [index, setIndex] = useState(0);
+  const scene = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: scene, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], [0, 26]);
+  const enter = (step) => ({
+    variants: reveal, initial: reduce ? false : "start", animate: "end",
+    transition: transition(reduce, timing.gallery, step * 0.07),
+  });
   return (
     <>
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="home-gallery" aria-hidden="true">
-          {gallery.map(({ src }, i) => (
-            <img
-              key={src}
-              src={src}
-              alt=""
-              // eslint-disable-next-line react/no-unknown-property -- React 18 forwards the lowercase HTML attribute.
-              fetchpriority={i === 0 ? "high" : "low"}
-              className={index === i ? "is-active" : ""}
-            />
-          ))}
+      <section className="home-hero" ref={scene} aria-labelledby="home-title">
+        <div className="home-intro">
+          <h1 id="home-title">
+            <motion.span className="block" {...enter(0)}>Senyum sehat</motion.span>{" "}
+            <motion.em className="block" {...enter(1)}>untuk keluarga.</motion.em>
+          </h1>
+          <motion.p {...enter(2)} className="clinic-copy">
+            Temukan perawatan gigi untuk Anda dan si kecil di {settings.clinicName || CLINIC.shortName}, Bandung.
+            Pilih dokter dan jadwal yang sesuai.
+          </motion.p>
+          <motion.div {...enter(3)} className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 sm:mt-9">
+            <BookingLink />
+            <a href="#layanan" className="clinic-link py-3">Lihat layanan <ArrowDown aria-hidden="true" size={18} /></a>
+          </motion.div>
         </div>
-        <div className="container-app relative flex w-full flex-1 flex-col">
-          <div className="home-intro">
-            <p className="clinic-label">{settings.tagline || CLINIC.tagline}</p>
-            <h1 id="home-title">
-              Senyum sehat <em>untuk keluarga.</em>
-            </h1>
-            <p className="max-w-[27rem] text-balance text-base leading-relaxed text-white/90 md:text-lg md:leading-relaxed">
-              Temukan perawatan gigi yang tepat untuk Anda dan si kecil di {settings.clinicName || CLINIC.shortName}, Bandung.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 sm:mt-8 sm:gap-x-8">
-              <BookingLink />
-              <a href="#layanan" className="clinic-link py-3">
-                Lihat Layanan <ArrowDown aria-hidden="true" size={18} />
-              </a>
-            </div>
-          </div>
-          <div role="group" aria-label="Galeri klinik" className="mb-6 sm:mb-9">
-            <span className="sr-only" aria-live="polite" aria-atomic="true">
-              Ilustrasi {index + 1} dari {gallery.length}. {gallery[index].alt}
-            </span>
-            <SlideControls label="Foto" index={index} total={gallery.length} onChange={setIndex} />
-          </div>
+        <div className="hero-window">
+          <motion.div style={{ y: reduce ? 0 : y }} className="absolute inset-x-0 -top-7 bottom-0">
+            <motion.img
+              src={smile} srcSet={photoSet(smile)} sizes="(min-width: 768px) 50vw, 100vw"
+              alt="Potret ilustrasi perempuan tersenyum di antara dedaunan"
+              width="1580" height="1053"
+              fetchpriority="high"
+              initial={reduce ? false : { scale: 1.07, opacity: 0.82 }}
+              animate={{ scale: 1, opacity: 1 }} transition={transition(reduce, timing.portrait)} />
+          </motion.div>
         </div>
       </section>
       <ClinicInfo settings={settings} whatsappUrl={whatsappUrl} />

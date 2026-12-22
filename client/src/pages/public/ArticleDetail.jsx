@@ -42,18 +42,18 @@ const ArticleDetail = () => {
                   <span key={tag}>#{tag}</span>
                 ))}
               </div>
-              <h1 className="clinic-heading">{article.title}</h1>
+              <h1 className="clinic-title my-6 max-w-[22ch] !text-[clamp(2.35rem,4.6vw,4.4rem)]">{article.title}</h1>
               <p className="clinic-muted">
                 {article.authorId?.name || settings.clinicName || CLINIC.shortName} ·{" "}
                 {formatDate(article.createdAt)}
               </p>
               {article.coverImage && (
-                <div className="mt-8 aspect-[2/1] overflow-hidden rounded-3xl">
-                  <Photo src={article.coverImage} loading="eager" />
+                <div className="mt-8 aspect-[2/1] overflow-hidden rounded-xl">
+                  <Photo src={article.coverImage} sizes="(min-width:1024px) 960px, 96vw" loading="eager" />
                 </div>
               )}
             </Reveal>
-            <div className="mx-auto mt-10 max-w-[66ch] space-y-6 text-lg leading-relaxed md:mt-14 md:text-xl md:leading-relaxed">
+            <div className="mx-auto mt-10 max-w-[64ch] space-y-6 text-lg leading-[1.78] md:mt-14 md:text-xl md:leading-[1.75]">
               {article.content?.split(/\r?\n\s*\r?\n/).map((paragraph, i) => (
                 <p className="whitespace-pre-line" key={i}>
                   {paragraph.split(/(\*\*[^*]+\*\*)/g).map((part, j) =>

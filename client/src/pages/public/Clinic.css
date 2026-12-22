@@ -1,18 +1,17 @@
 :root {
-  --clinic-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --clinic-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .clinic-page {
+  --page-gap: clamp(3.5rem, 7vw, 6.5rem);
+  --page-ink: rgb(var(--color-brand-900));
+  --page-line: rgb(28 25 23 / 16%);
   overflow-wrap: anywhere;
   @apply bg-white dark:bg-stone-950;
 }
 
 .clinic-section {
-  padding-block: clamp(3.5rem, 7.5vw, 7rem);
-}
-
-main:has(> .clinic-page) + footer {
-  margin-top: 0;
+  padding-block: var(--page-gap);
 }
 
 .clinic-label {
@@ -56,7 +55,7 @@ main:has(> .clinic-page) + footer {
   font-size: clamp(2.75rem, 5vw, 5.25rem);
   @apply font-medium text-balance;
   line-height: 1.07;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
 }
 
 .clinic-title em,
@@ -68,32 +67,27 @@ main:has(> .clinic-page) + footer {
 }
 
 .clinic-banner {
-  @apply relative isolate flex items-center overflow-hidden bg-stone-900 text-white;
-  min-height: clamp(21rem, 28vw, 32rem);
-  padding-block: clamp(3rem, 5vw, 6rem);
+  @apply grid items-center gap-0 md:grid-cols-[1fr_46%] md:gap-10 lg:gap-16;
 }
-.clinic-banner-image,
-.clinic-banner::after {
-  @apply absolute inset-0 -z-10 h-full w-full object-cover;
-  object-position: 63% 42%;
+.clinic-window {
+  min-height: clamp(13rem, 25vw, 24rem);
+  position: relative;
+  border-bottom-left-radius: 42% 68%;
+  @apply overflow-hidden md:self-stretch;
 }
-.clinic-banner::after {
-  content: "";
-  background: linear-gradient(90deg, rgb(22 14 8 / 75%), rgb(22 14 8 / 47%) 37%, transparent 70%);
+@media (max-width: 767px) {
+  .clinic-window { margin-inline: 0; min-height: 0; height: clamp(11rem, 44vw, 16rem); }
 }
-.clinic-banner-copy {
-  max-width: 52%;
+.dark .clinic-page {
+  --page-ink: rgb(var(--color-brand-300));
+  --page-line: rgb(255 255 255 / 18%);
 }
-.clinic-banner .clinic-label {
-  @apply text-white/90;
-}
-.clinic-banner .clinic-title {
-  @apply mb-4 mt-6 text-white;
-}
-.clinic-banner .clinic-title em {
-  @apply text-brand-300;
-}
-
+.clinic-page .clinic-rule { border-color: var(--page-line); }
+.clinic-page h1 em, .clinic-page h2 em { color: var(--page-ink); }
+.clinic-page .text-white h2 em { color: rgb(var(--color-brand-300)); }
+.clinic-page :where(h1, h2) { text-wrap: balance; }
+.clinic-page .clinic-title, .clinic-page .clinic-heading { font-weight: 600; }
+.clinic-page .clinic-muted { font-size: .9375rem; }
 .clinic-copy {
   @apply max-w-prose text-base leading-relaxed text-stone-600 dark:text-stone-300 lg:text-lg lg:leading-relaxed;
 }
@@ -137,79 +131,41 @@ main:has(> .clinic-page) + footer {
   }
 }
 
-@media (max-width: 767px) {
-  .clinic-label {
-    font-size: 0.65rem;
-  }
-  .clinic-banner {
-    padding-block: clamp(11.5rem, 47vw, 17rem) 2.25rem;
-    background: #24180f;
-  }
-  .clinic-banner-image,
-  .clinic-banner::after {
-    height: clamp(18rem, 76vw, 25rem);
-    object-position: 78% 42%;
-  }
-  .clinic-banner::after {
-    background: linear-gradient(0deg, #24180f, rgb(36 24 15 / 77%) 24%, transparent 65%);
-  }
-  .clinic-banner-copy {
-    max-width: 100%;
-  }
-  .clinic-banner .clinic-title {
-    @apply mt-4;
-    font-size: clamp(2.5rem, 10vw, 4rem);
-  }
+.clinic-page .group:hover .service-photo {
+  transform: translateY(-3px);
 }
-
+.service-photo { transition: transform 300ms var(--clinic-ease); }
 @media (prefers-reduced-motion: reduce) {
-  .clinic-page *,
-  .clinic-page *::before,
-  .clinic-page *::after {
+  .clinic-page .group:hover .service-photo,
+  .clinic-page .clinic-link:hover svg { transform: none; }
+  .clinic-page *, .clinic-page *::before, .clinic-page *::after {
     animation: none !important;
     transition: none !important;
   }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .home-gallery,
-  .clinic-banner-image {
-    animation: clinic-photo 1.2s var(--clinic-ease) both;
-  }
-
-  :is(.home-intro, .clinic-banner-copy) > *,
-  .clinic-visible > * {
-    animation: clinic-rise 650ms var(--clinic-ease) backwards;
-  }
-
-  :is(.home-intro, .clinic-banner-copy) > :nth-child(2),
-  .clinic-visible > :nth-child(2) {
-    animation-delay: 65ms;
-  }
-  :is(.home-intro, .clinic-banner-copy) > :nth-child(3),
-  .clinic-visible > :nth-child(3) {
-    animation-delay: 130ms;
-  }
-  :is(.home-intro, .clinic-banner-copy) > :nth-child(4),
-  .clinic-visible > :nth-child(n + 4) {
-    animation-delay: 195ms;
-  }
-  .clinic-visible > :focus-visible {
-    animation-duration: 0s;
-    animation-delay: 0s;
-  }
-}
-
-@keyframes clinic-photo {
-  from {
-    opacity: 0.6;
-    transform: scale(1.035);
-  }
-}
-
 @keyframes clinic-rise {
   from {
     opacity: 0;
     transform: translateY(14px);
+  }
+}
+
+.clinic-window img { position: absolute; inset: 0; }
+.clinic-page .input { @apply border-stone-400 dark:border-stone-500; }
+.clinic-page input::placeholder { @apply text-stone-600 dark:text-stone-400; }
+.clinic-page .clinic-search { @apply border-stone-400 dark:border-stone-500; }
+.clinic-page .clinic-search:focus-within { @apply ring-brand-800 dark:ring-brand-300; }
+.clinic-page .text-stone-500 { @apply text-stone-600 dark:text-stone-400; }
+.clinic-page .btn-primary { @apply shadow-none; }
+@media (prefers-reduced-motion: no-preference) {
+  .clinic-page details[open] > :not(summary) {
+    animation: clinic-rise 240ms var(--clinic-ease);
+  }
+  @supports selector(details::details-content) {
+    .clinic-page details::details-content {
+      opacity: 0;
+      transition: opacity 140ms var(--clinic-ease), content-visibility 140ms allow-discrete;
+    }
+    .clinic-page details[open]::details-content { opacity: 1; }
   }
 }

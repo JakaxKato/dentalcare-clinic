@@ -12,7 +12,7 @@ const Footer = () => {
     "Klinik gigi modern yang fokus pada kenyamanan, transparansi, dan hasil terbaik.";
 
   return (
-    <footer className="mt-20 border-t border-stone-200/80 bg-stone-50 text-stone-600 dark:border-stone-800 dark:bg-stone-950">
+    <footer className="border-t border-stone-200 bg-stone-50 text-stone-600 dark:border-stone-800 dark:bg-stone-950">
       <div className="container-app grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         {/* Brand */}
         <div className="md:col-span-1">
@@ -28,23 +28,24 @@ const Footer = () => {
                 <ToothIcon className="h-6 w-6" strokeWidth={1.9} />
               </div>
             )}
-            <span className="font-bold text-stone-950 dark:text-stone-50">
+            <span className="text-xl font-semibold tracking-tight text-stone-950 dark:text-stone-50">
               {brandName}
             </span>
           </div>
-          <p className="text-sm leading-relaxed text-stone-500 dark:text-stone-400 max-w-[220px]">
+          <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-300 max-w-[240px]">
             {tagline}
           </p>
         </div>
 
         {/* Nav links */}
         <div>
-          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+          <h2 className="mb-4 text-base font-semibold text-stone-600 dark:text-stone-300">
             Navigasi
-          </h4>
+          </h2>
           <ul className="space-y-2.5 text-sm">
             {[
               { to: "/", label: "Beranda" },
+              { to: "/about", label: "Tentang" },
               { to: "/services", label: "Layanan" },
               { to: "/dentists", label: "Dokter" },
               { to: "/blog", label: "Artikel" },
@@ -53,7 +54,7 @@ const Footer = () => {
               <li key={l.to}>
                 <Link
                   to={l.to}
-                  className="text-stone-500 hover:text-brand-700 dark:text-stone-400 dark:hover:text-brand-400 transition-colors"
+                  className="text-stone-600 hover:text-brand-900 dark:text-stone-300 dark:hover:text-brand-400 transition-colors"
                 >
                   {l.label}
                 </Link>
@@ -64,10 +65,10 @@ const Footer = () => {
 
         {/* Operating hours */}
         <div>
-          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+          <h2 className="mb-4 text-base font-semibold text-stone-600 dark:text-stone-300">
             Jam Operasional
-          </h4>
-          <ul className="space-y-1.5 text-sm text-stone-500 dark:text-stone-400">
+          </h2>
+          <ul className="space-y-1.5 text-sm text-stone-600 dark:text-stone-300">
             {(settings.operatingHours || CLINIC.hours.lines.join("\n"))
               .split("\n")
               .filter(Boolean)
@@ -79,10 +80,10 @@ const Footer = () => {
 
         {/* Contact */}
         <div>
-          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+          <h2 className="mb-4 text-base font-semibold text-stone-600 dark:text-stone-300">
             Kontak
-          </h4>
-          <ul className="space-y-3 text-sm text-stone-500 dark:text-stone-400">
+          </h2>
+          <ul className="space-y-3 text-sm text-stone-600 dark:text-stone-300">
             {(settings.address || CLINIC.address.primary.line) && (
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
@@ -107,7 +108,7 @@ const Footer = () => {
                   href={`https://instagram.com/${settings.instagram.replace("@", "")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 transition-colors text-xs font-medium"
+                  className="inline-flex items-center gap-1.5 text-stone-600 dark:text-stone-300 hover:text-brand-900 dark:hover:text-brand-400 transition-colors text-xs font-medium"
                 >
                   Instagram {settings.instagram}
                 </a>
@@ -118,7 +119,7 @@ const Footer = () => {
       </div>
 
       <div className="border-t border-stone-200/80 dark:border-stone-800">
-        <div className="container-app py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-400">
+        <div className="container-app py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-300">
           <span>
             © {new Date().getFullYear()} {brandName}.{" "}
             {settings.footerNote || "All rights reserved."}
