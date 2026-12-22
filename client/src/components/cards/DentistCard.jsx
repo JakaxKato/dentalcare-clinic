@@ -8,7 +8,7 @@ export default function DentistCard({ entry: { user, profile } }) {
       to={`/dentists/${user._id}`}
       className="group clinic-rule flex items-start gap-4 border-t py-7 lg:gap-6 lg:py-9"
     >
-      <DentistAvatar user={user} className="h-16 w-16 sm:h-24 sm:w-24 xl:h-28 xl:w-28" />
+      <DentistAvatar user={user} className="h-16 w-16 group-hover:bg-brand-200 group-focus-visible:bg-brand-200 transition-colors sm:h-20 sm:w-20" />
       <div className="min-w-0 flex-1">
         <h3 className="flex items-start justify-between gap-2 text-xl font-medium leading-tight tracking-tight lg:text-2xl">
           {user.name}

@@ -1,3 +1,5 @@
+import { AccountPage, AccountSubmit } from './AccountPage';
+import Transition from '../../components/common/Transition';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Input from '../../components/common/Input';
@@ -25,18 +27,13 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md card p-8">
-        <h1 className="text-2xl font-bold text-center">Lupa Password</h1>
-        <p className="text-stone-600 text-sm text-center mt-2">
-          Masukkan email Anda. Kami akan mengirim tautan reset jika email terdaftar.
-        </p>
-
+    <AccountPage title={<>Lupa <em>kata sandi?</em></>}
+      subtitle="Masukkan email yang Anda gunakan saat mendaftar.">
         {sent ? (
-          <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
+          <Transition role="status" className="clinic-tint rounded-xl p-5">
             Jika email <strong>{email}</strong> terdaftar, tautan reset password telah dikirim.
-            Silakan cek inbox (dan folder spam) Anda. Tautan berlaku 30 menit.
-          </div>
+            Periksa kotak masuk dan folder spam. Tautan berlaku 30 menit.
+          </Transition>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-4">
             <Input
@@ -49,17 +46,14 @@ const ForgotPassword = () => {
               required
               autoComplete="email"
             />
-            <button type="submit" disabled={loading} className="btn-primary w-full">
-              {loading ? 'Memproses...' : 'Kirim Tautan Reset'}
-            </button>
+            <AccountSubmit busy={loading}>Kirim tautan</AccountSubmit>
           </form>
         )}
 
         <p className="text-sm text-center text-stone-600 mt-5">
-          <Link to="/login" className="text-brand-600 font-medium hover:underline">Kembali ke login</Link>
+          <Link to="/login" className="clinic-link underline underline-offset-4">Kembali untuk masuk</Link>
         </p>
-      </div>
-    </div>
+    </AccountPage>
   );
 };
 

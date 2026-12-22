@@ -78,11 +78,11 @@ const Dentists = () => {
             }
           />
         ) : (
-          <Reveal className="grid gap-x-12 md:grid-cols-2">
-            {visible.map((entry) => (
-              <DentistCard key={entry.user._id} entry={entry} />
+          <div className="grid gap-x-12 md:grid-cols-2">
+            {visible.map((entry, index) => (
+              <Reveal layout index={index} key={entry.user._id}><DentistCard entry={entry} /></Reveal>
             ))}
-          </Reveal>
+          </div>
         )}
       </section>
     </div>

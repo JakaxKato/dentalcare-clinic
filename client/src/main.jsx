@@ -8,10 +8,8 @@ import { ToastProvider } from './context/ToastContext';
 import { ClinicProvider } from './context/ClinicContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { registerServiceWorker } from './pwa';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
-import 'swiper/css/effect-fade';
+import '@fontsource-variable/figtree';
+import { MotionConfig } from 'motion/react';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -22,7 +20,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <ClinicProvider>
             <AuthProvider>
               <ToastProvider>
-                <App />
+                <MotionConfig reducedMotion="user"><App /></MotionConfig>
               </ToastProvider>
             </AuthProvider>
           </ClinicProvider>

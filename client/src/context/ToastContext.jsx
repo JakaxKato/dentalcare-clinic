@@ -1,3 +1,4 @@
+import Transition from '../components/common/Transition';
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 const ToastContext = createContext(null);
@@ -31,22 +32,22 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed top-4 right-4 z-[100] space-y-2 w-full max-w-sm">
+      <div className="fixed top-4 right-4 pointer-events-none z-[100] space-y-2 w-[calc(100%-2rem)] max-w-sm">
         {toasts.map((t) => (
-          <div
+          <Transition role={t.type === 'error' ? 'alert' : 'status'}
             key={t.id}
-            className={`px-4 py-3 rounded-lg shadow-lg text-sm font-medium animate-fade-in ${
+            className={`px-4 py-3 rounded-lg shadow-lg text-sm font-medium ${
               t.type === 'success'
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-emerald-800 text-white'
                 : t.type === 'error'
-                ? 'bg-rose-600 text-white'
+                ? 'bg-rose-700 text-white'
                 : t.type === 'warning'
-                ? 'bg-amber-500 text-white'
+                ? 'bg-amber-400 text-stone-950 dark:!text-black'
                 : 'bg-stone-800 text-white'
             }`}
           >
             {t.message}
-          </div>
+          </Transition>
         ))}
       </div>
     </ToastContext.Provider>

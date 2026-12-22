@@ -1,0 +1,539 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T05:57:41.629Z",
+  "title": "Design System: Smile Dental",
+  "extensions": {
+    "colorMeta": {
+      "amber": {
+        "role": "primary",
+        "displayName": "Amber",
+        "canonical": "rgb(245 158 11)",
+        "description": "The booking action and selected time or branch. Use dark lettering.",
+        "tonalRamp": [
+          "oklch(15% 0.0313 70)",
+          "oklch(26% 0.0626 70)",
+          "oklch(38% 0.1103 70)",
+          "oklch(49% 0.14 70)",
+          "oklch(61% 0.1548 70)",
+          "oklch(73% 0.1449 70)",
+          "oklch(84% 0.0922 70)",
+          "oklch(95% 0.028 70)"
+        ]
+      },
+      "honey": {
+        "role": "primary",
+        "displayName": "Honey",
+        "canonical": "rgb(251 191 36)",
+        "description": "Button hover and focus rings, plus small labels on dark sections.",
+        "tonalRamp": [
+          "oklch(15% 0.0312 84)",
+          "oklch(26% 0.0625 84)",
+          "oklch(38% 0.1102 84)",
+          "oklch(49% 0.1398 84)",
+          "oklch(61% 0.1546 84)",
+          "oklch(73% 0.1447 84)",
+          "oklch(84% 0.0921 84)",
+          "oklch(95% 0.028 84)"
+        ]
+      },
+      "ochre": {
+        "role": "primary",
+        "displayName": "Ochre",
+        "canonical": "rgb(217 119 6)",
+        "description": "The current route underline, gallery progress and the selected time border.",
+        "tonalRamp": [
+          "oklch(15% 0.0299 58)",
+          "oklch(26% 0.0598 58)",
+          "oklch(38% 0.1055 58)",
+          "oklch(49% 0.1338 58)",
+          "oklch(61% 0.148 58)",
+          "oklch(73% 0.1385 58)",
+          "oklch(84% 0.0882 58)",
+          "oklch(95% 0.0268 58)"
+        ]
+      },
+      "chestnut": {
+        "role": "primary",
+        "displayName": "Chestnut",
+        "canonical": "rgb(120 53 15)",
+        "description": "Italic phrases, service prices and specialty text on light backgrounds.",
+        "tonalRamp": [
+          "oklch(15% 0.02 46)",
+          "oklch(26% 0.04 46)",
+          "oklch(38% 0.0706 46)",
+          "oklch(49% 0.0896 46)",
+          "oklch(61% 0.099 46)",
+          "oklch(73% 0.0927 46)",
+          "oklch(84% 0.059 46)",
+          "oklch(95% 0.0179 46)"
+        ]
+      },
+      "gold": {
+        "role": "primary",
+        "displayName": "Pale gold",
+        "canonical": "rgb(252 224 130)",
+        "description": "The same emphasis on dark surfaces and the dark theme focus outline.",
+        "tonalRamp": [
+          "oklch(15% 0.0225 93)",
+          "oklch(26% 0.0449 93)",
+          "oklch(38% 0.0792 93)",
+          "oklch(49% 0.1004 93)",
+          "oklch(61% 0.1111 93)",
+          "oklch(73% 0.104 93)",
+          "oklch(84% 0.0662 93)",
+          "oklch(95% 0.0201 93)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Deep amber",
+        "canonical": "rgb(146 64 14)",
+        "description": "The default keyboard outline and the search field ring in the light theme.",
+        "tonalRamp": [
+          "oklch(15% 0.0237 46)",
+          "oklch(26% 0.0474 46)",
+          "oklch(38% 0.0835 46)",
+          "oklch(49% 0.106 46)",
+          "oklch(61% 0.1172 46)",
+          "oklch(73% 0.1097 46)",
+          "oklch(84% 0.0698 46)",
+          "oklch(95% 0.0212 46)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "rgb(255 254 249 / 60%)",
+        "description": "A translucent wash behind the information strip, visit summary and contact form.",
+        "tonalRamp": [
+          "oklch(15% 0.0013 97)",
+          "oklch(26% 0.0025 97)",
+          "oklch(38% 0.0045 97)",
+          "oklch(49% 0.0057 97)",
+          "oklch(61% 0.0063 97)",
+          "oklch(73% 0.0059 97)",
+          "oklch(84% 0.0037 97)",
+          "oklch(95% 0.0011 97)"
+        ]
+      },
+      "surface-bg": {
+        "role": "neutral",
+        "displayName": "Warm white",
+        "canonical": "#fafaf8",
+        "description": "The home introduction and the shared body background.",
+        "tonalRamp": [
+          "oklch(15% 0.0005 106)",
+          "oklch(26% 0.001 106)",
+          "oklch(38% 0.0018 106)",
+          "oklch(49% 0.0022 106)",
+          "oklch(61% 0.0025 106)",
+          "oklch(73% 0.0023 106)",
+          "oklch(84% 0.0015 106)",
+          "oklch(95% 0.0004 106)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "description": "The main reading surface and fields.",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(49% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0c0a09",
+        "description": "Headings and text on amber in the light theme, plus the main dark canvas.",
+        "tonalRamp": [
+          "oklch(15% 0.0008 49)",
+          "oklch(26% 0.0016 49)",
+          "oklch(38% 0.0028 49)",
+          "oklch(49% 0.0035 49)",
+          "oklch(61% 0.0039 49)",
+          "oklch(73% 0.0036 49)",
+          "oklch(84% 0.0023 49)",
+          "oklch(95% 0.0007 49)"
+        ]
+      },
+      "body": {
+        "role": "neutral",
+        "displayName": "Dark stone",
+        "canonical": "#292524",
+        "description": "Default body text and field values in the light theme.",
+        "tonalRamp": [
+          "oklch(15% 0.0012 34)",
+          "oklch(26% 0.0024 34)",
+          "oklch(38% 0.0042 34)",
+          "oklch(49% 0.0053 34)",
+          "oklch(61% 0.0059 34)",
+          "oklch(73% 0.0055 34)",
+          "oklch(84% 0.0035 34)",
+          "oklch(95% 0.0011 34)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Warm gray",
+        "canonical": "#57534e",
+        "description": "Explanations, placeholders and inactive links on white.",
+        "tonalRamp": [
+          "oklch(15% 0.0018 74)",
+          "oklch(26% 0.0036 74)",
+          "oklch(38% 0.0064 74)",
+          "oklch(49% 0.0082 74)",
+          "oklch(61% 0.009 74)",
+          "oklch(73% 0.0084 74)",
+          "oklch(84% 0.0054 74)",
+          "oklch(95% 0.0016 74)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Stone",
+        "canonical": "#a8a29e",
+        "description": "Input and search borders on light surfaces.",
+        "tonalRamp": [
+          "oklch(15% 0.0017 56)",
+          "oklch(26% 0.0034 56)",
+          "oklch(38% 0.0061 56)",
+          "oklch(49% 0.0077 56)",
+          "oklch(61% 0.0085 56)",
+          "oklch(73% 0.008 56)",
+          "oklch(84% 0.0051 56)",
+          "oklch(95% 0.0015 56)"
+        ]
+      },
+      "night-hero": {
+        "role": "neutral",
+        "displayName": "Night hero",
+        "canonical": "#141210",
+        "description": "The home introduction in dark mode.",
+        "tonalRamp": [
+          "oklch(15% 0.001 67)",
+          "oklch(26% 0.002 67)",
+          "oklch(38% 0.0035 67)",
+          "oklch(49% 0.0044 67)",
+          "oklch(61% 0.0049 67)",
+          "oklch(73% 0.0046 67)",
+          "oklch(84% 0.0029 67)",
+          "oklch(95% 0.0009 67)"
+        ]
+      },
+      "night-panel": {
+        "role": "neutral",
+        "displayName": "Night panel",
+        "canonical": "#1c1917",
+        "description": "Dark tinted sections and form fields.",
+        "tonalRamp": [
+          "oklch(15% 0.0012 56)",
+          "oklch(26% 0.0023 56)",
+          "oklch(38% 0.0041 56)",
+          "oklch(49% 0.0052 56)",
+          "oklch(61% 0.0058 56)",
+          "oklch(73% 0.0054 56)",
+          "oklch(84% 0.0034 56)",
+          "oklch(95% 0.001 56)"
+        ]
+      },
+      "night-copy": {
+        "role": "neutral",
+        "displayName": "Light stone",
+        "canonical": "#d6d3d1",
+        "description": "Supporting copy and form labels on dark surfaces.",
+        "tonalRamp": [
+          "oklch(15% 0.0008 56)",
+          "oklch(26% 0.0016 56)",
+          "oklch(38% 0.0029 56)",
+          "oklch(49% 0.0037 56)",
+          "oklch(61% 0.004 56)",
+          "oklch(73% 0.0038 56)",
+          "oklch(84% 0.0024 56)",
+          "oklch(95% 0.0007 56)"
+        ]
+      },
+      "error": {
+        "role": "feedback",
+        "displayName": "Rose",
+        "canonical": "#be123c",
+        "description": "Validation messages on light surfaces.",
+        "tonalRamp": [
+          "oklch(15% 0.0376 17)",
+          "oklch(26% 0.0752 17)",
+          "oklch(38% 0.1325 17)",
+          "oklch(49% 0.1681 17)",
+          "oklch(61% 0.1859 17)",
+          "oklch(73% 0.1741 17)",
+          "oklch(84% 0.1108 17)",
+          "oklch(95% 0.0336 17)"
+        ]
+      },
+      "night-error": {
+        "role": "feedback",
+        "displayName": "Light rose",
+        "canonical": "#fda4af",
+        "description": "Validation messages on dark surfaces.",
+        "tonalRamp": [
+          "oklch(15% 0.0202 12)",
+          "oklch(26% 0.0403 12)",
+          "oklch(38% 0.0711 12)",
+          "oklch(49% 0.0902 12)",
+          "oklch(61% 0.0997 12)",
+          "oklch(73% 0.0934 12)",
+          "oklch(84% 0.0594 12)",
+          "oklch(95% 0.018 12)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Home invitation",
+        "purpose": "First line of the home heading below 768px."
+      },
+      "display-wide": {
+        "displayName": "Wide invitation",
+        "purpose": "Home heading from 768px."
+      },
+      "clinic-title": {
+        "displayName": "Page title",
+        "purpose": "Page openings for services, doctors and other public pages."
+      },
+      "clinic-heading": {
+        "displayName": "Section heading",
+        "purpose": "Section headings, booking and account forms."
+      },
+      "emphasis": {
+        "displayName": "Italic emphasis",
+        "purpose": "A short phrase inside a heading, sized relative to its parent.",
+        "style": "italic"
+      },
+      "service-title": {
+        "displayName": "Service title",
+        "purpose": "Service names below 1024px."
+      },
+      "body": {
+        "displayName": "Clinic copy",
+        "purpose": "Introductory copy below 1024px."
+      },
+      "muted": {
+        "displayName": "Supporting copy",
+        "purpose": "Schedules, summaries and short supporting text."
+      },
+      "field": {
+        "displayName": "Field value",
+        "purpose": "Form entries and search."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, time options and navigation."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Default action labels and gallery counts."
+      },
+      "clinic-label": {
+        "displayName": "Section label",
+        "purpose": "Short uppercase headings on the About page."
+      }
+    },
+    "shadows": [
+      {
+        "name": "primary",
+        "value": "0 1px 2px 0 rgb(180 83 9 / 15%)",
+        "purpose": "Compact primary action outside the page body."
+      },
+      {
+        "name": "brand",
+        "value": "0 4px 24px rgba(180,83,9,0.16)",
+        "purpose": "Primary action on hover outside the page body."
+      },
+      {
+        "name": "lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Open mobile menu."
+      }
+    ],
+    "motion": [
+      {
+        "name": "clinic-ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Shared easing for Motion transitions and CSS transforms."
+      },
+      {
+        "name": "feedback",
+        "value": "140ms",
+        "purpose": "Leave a feedback state or a slide."
+      },
+      {
+        "name": "change",
+        "value": "240ms",
+        "purpose": "Swap content, reflow results, expand a photo or update progress."
+      },
+      {
+        "name": "layout",
+        "value": "360ms",
+        "purpose": "Move the route underline or reveal an item."
+      },
+      {
+        "name": "gallery",
+        "value": "460ms",
+        "purpose": "Move the selected pane forward and settle the opening text."
+      },
+      {
+        "name": "portrait",
+        "value": "760ms",
+        "purpose": "Settle the opening photograph."
+      },
+      {
+        "name": "reduced",
+        "value": "0ms",
+        "purpose": "Remove tween duration and delay when reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-home-max",
+        "value": "380px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "wide-home",
+        "value": "1600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Header action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Compact invitation in the desktop header.",
+      "html": "<button lang=\"id\" class=\"ds-button-primary\" type=\"button\">Buat Janji <svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 17 17 7M7 7h10v10\"/></svg></button>",
+      "css": ".ds-button-primary{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:9999px;padding:.625rem 1.25rem;font:600 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),transform .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),box-shadow .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1));background:rgb(var(--color-brand-500,245 158 11));color:#0c0a09;box-shadow:0 1px 2px 0 rgb(var(--color-brand-700,180 83 9)/15%)}.ds-button-primary:hover{background:rgb(var(--color-brand-400,251 191 36));box-shadow:0 4px 24px rgba(180,83,9,.16)}.ds-button-primary:focus-visible{outline:2px solid rgb(var(--color-brand-400,251 191 36));outline-offset:2px}.ds-button-primary:active{transform:scale(.97)}@media(hover:hover) and (prefers-reduced-motion:no-preference){.ds-button-primary svg{transition:transform .15s}.ds-button-primary:hover svg{transform:translate(2px,-2px)}}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none}.ds-button-primary:active{transform:none}}"
+    },
+    {
+      "name": "Booking action",
+      "kind": "button",
+      "refersTo": "button-booking",
+      "description": "Calendar action in a page opening.",
+      "html": "<button lang=\"id\" class=\"ds-button-booking\" type=\"button\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M8 2v4m8-4v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01\"/></svg> Buat Janji</button>",
+      "css": ".ds-button-booking{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:9999px;padding:.625rem 1.25rem;font:600 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),transform .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),box-shadow .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1));background:rgb(var(--color-brand-500,245 158 11));color:#0c0a09;gap:.625rem;padding:.875rem 1.5rem;font-size:15px}.ds-button-booking:hover{background:rgb(var(--color-brand-400,251 191 36))}.ds-button-booking:focus-visible{outline:2px solid rgb(var(--color-brand-400,251 191 36));outline-offset:2px}.ds-button-booking:active{transform:scale(.97)}@media(min-width:640px){.ds-button-booking{padding-inline:1.75rem;font-size:1rem;line-height:1.5rem}}@media(prefers-reduced-motion:reduce){.ds-button-booking{transition:none}.ds-button-booking:active{transform:none}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Clear a search that returned no results.",
+      "html": "<button lang=\"id\" class=\"ds-button-secondary\" type=\"button\">Hapus pencarian</button>",
+      "css": ".ds-button-secondary{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:9999px;padding:.625rem 1.25rem;font:600 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),transform .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),box-shadow .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1));background:#fff;color:#292524;border:1px solid #e7e5e4}.ds-button-secondary:hover{background:#fafaf9;border-color:#d6d3d1}.ds-button-secondary:focus-visible{outline:2px solid rgb(var(--color-brand-400,251 191 36));outline-offset:2px}.ds-button-secondary:active{transform:scale(.97)}@media(prefers-reduced-motion:reduce){.ds-button-secondary{transition:none}.ds-button-secondary:active{transform:none}}"
+    },
+    {
+      "name": "Ghost action",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Sign out from the navigation menu.",
+      "html": "<button lang=\"id\" class=\"ds-button-ghost\" type=\"button\">Keluar</button>",
+      "css": ".ds-button-ghost{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:9999px;padding:.625rem 1.25rem;font:600 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),transform .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1)),box-shadow .2s var(--clinic-ease,cubic-bezier(.16,1,.3,1));background:transparent;color:#57534e}.ds-button-ghost:hover{background:#f5f5f4;color:#1c1917}.ds-button-ghost:focus-visible{outline:2px solid rgb(var(--color-brand-400,251 191 36));outline-offset:2px}.ds-button-ghost:active{transform:scale(.97)}@media(prefers-reduced-motion:reduce){.ds-button-ghost{transition:none}.ds-button-ghost:active{transform:none}}"
+    },
+    {
+      "name": "Labeled field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A visible label stays above the field after entry.",
+      "html": "<label class=\"ds-label\" lang=\"id\">Email<input class=\"ds-field\" type=\"email\" autocomplete=\"off\" placeholder=\"nama@email.com\"/></label>",
+      "css": ".ds-label{display:block;color:#44403c;font:500 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif}.ds-field{display:block;box-sizing:border-box;width:100%;margin-top:.375rem;border:1px solid #a8a29e;border-radius:.75rem;padding:.625rem 1rem;background:#fff;color:#292524;caret-color:rgb(var(--color-brand-700,180 83 9));font:400 1rem/1.5rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;transition:box-shadow .2s}.ds-field::placeholder{color:#57534e}.ds-field:hover{cursor:text}.ds-field:active,.ds-field:focus,.ds-field:focus-visible{outline:2px solid transparent;box-shadow:0 0 0 2px rgb(var(--color-brand-200,253 239 189))}.ds-field[aria-invalid=true]:focus{box-shadow:0 0 0 2px #fecdd3}@media(prefers-reduced-motion:reduce){.ds-field{transition:none}}"
+    },
+    {
+      "name": "Directory search",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "The search icon and input share a single focus ring.",
+      "html": "<label class=\"ds-search\" lang=\"id\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.35-4.35\"/></svg><input class=\"ds-query\" type=\"search\" aria-label=\"Cari layanan\" placeholder=\"Cari layanan\"/></label>",
+      "css": ".ds-search{box-sizing:border-box;display:inline-flex;align-items:center;gap:.75rem;width:100%;border:1px solid #a8a29e;border-radius:9999px;padding:.75rem 1.25rem;background:#fff;color:#57534e}.ds-search svg{flex-shrink:0}.ds-query{flex:1;min-width:0;border:0;padding:0;background:transparent;color:#292524;font:400 1rem/1.5rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;caret-color:rgb(var(--color-brand-700,180 83 9))}.ds-query::placeholder{color:#57534e}.ds-search:hover{cursor:text}.ds-search:active,.ds-search:focus-within{box-shadow:0 0 0 2px rgb(var(--color-brand-800,146 64 14))}.ds-query:focus-visible{outline:2px solid transparent}@media(min-width:640px){.ds-search{max-width:24rem}}"
+    },
+    {
+      "name": "Desktop navigation",
+      "kind": "nav",
+      "refersTo": "navigation-link",
+      "description": "A short excerpt of the desktop links with the active route underlined.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Navigasi utama\" lang=\"id\"><a class=\"ds-nav-link\" href=\"#ds-home\">Beranda</a><a class=\"ds-nav-link\" href=\"#ds-services\" aria-current=\"page\">Layanan</a><a class=\"ds-nav-link\" href=\"#ds-doctors\">Dokter</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;flex-wrap:wrap;gap:1.25rem}.ds-nav-link{position:relative;padding:.5rem 0;text-decoration:none;color:#57534e;font:500 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;transition:color .2s}.ds-nav-link[aria-current=page]{color:#0c0a09}.ds-nav-link[aria-current=page]::after{content:\"\";position:absolute;inset:auto 0 0;height:2px;background:rgb(var(--color-brand-600,217 119 6));border-radius:9999px}.ds-nav-link:hover,.ds-nav-link:active{color:rgb(var(--color-brand-900,120 53 15))}.ds-nav-link:focus-visible{outline:3px solid rgb(var(--color-brand-800,146 64 14));outline-offset:3px;border-radius:4px}@media(min-width:1280px){.ds-nav{gap:2rem}.ds-nav-link{font-size:15px}}@media(prefers-reduced-motion:reduce){.ds-nav-link{transition:none}}"
+    },
+    {
+      "name": "Available times",
+      "kind": "chip",
+      "refersTo": "time-option",
+      "description": "Sample radio options show the selected time and keyboard focus.",
+      "html": "<fieldset class=\"ds-times\" lang=\"id\"><legend class=\"ds-legend\">Jam tersedia (WIB)</legend><div class=\"ds-choices\"><label class=\"ds-choice\"><input class=\"ds-radio\" type=\"radio\" name=\"ds-time\" value=\"09:00\" checked=\"\"/><span class=\"ds-time\">09:00</span></label><label class=\"ds-choice\"><input class=\"ds-radio\" type=\"radio\" name=\"ds-time\" value=\"09:30\"/><span class=\"ds-time\">09:30</span></label></div></fieldset>",
+      "css": ".ds-times{border:0;min-width:0;margin:0;padding:0;color:#292524;font:500 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif}.ds-legend{margin-bottom:.625rem;padding:0;color:#44403c}.ds-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.8rem,1fr));gap:.5rem}.ds-choice{position:relative;cursor:pointer}.ds-radio{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.ds-time{display:block;text-align:center;padding:.75rem 0;border-radius:.75rem;border:1px solid rgb(28 25 23/20%);font-variant-numeric:tabular-nums;transition:background-color .15s,border-color .15s}.ds-time:hover,.ds-time:active{border-color:rgb(var(--color-brand-600,217 119 6))}.ds-radio:checked+.ds-time{border-color:rgb(var(--color-brand-600,217 119 6));color:#000;background:rgb(var(--color-brand-500,245 158 11))}.ds-radio:focus-visible+.ds-time{outline:2px solid rgb(var(--color-brand-600,217 119 6));outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-time{transition:none}}"
+    },
+    {
+      "name": "Visit summary",
+      "kind": "card",
+      "refersTo": "visit-summary",
+      "description": "Read-only summary in the initial mobile booking state.",
+      "html": "<aside class=\"ds-visit\" lang=\"id\"><h2 class=\"ds-title\">Ringkasan kunjungan</h2><dl class=\"ds-values\"><div><dt class=\"ds-detail\">Dokter</dt><dd class=\"ds-value\">Belum dipilih</dd></div><div><dt class=\"ds-detail\">Layanan</dt><dd class=\"ds-value\">Belum dipilih</dd></div><div><dt class=\"ds-detail\">Waktu kunjungan</dt><dd class=\"ds-value\">Belum dipilih</dd></div></dl><div class=\"ds-fee\"><p class=\"ds-detail\">Perkiraan biaya</p><p class=\"ds-amount\">Pilih layanan</p><p class=\"ds-detail\">Biaya akhir ditentukan setelah pemeriksaan.</p></div></aside>",
+      "css": ".ds-visit{box-sizing:border-box;min-width:0;background:rgb(var(--color-brand-50,255 254 249)/60%);border-radius:.75rem;padding:1.5rem;color:#292524;font:400 1rem/1.5 \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;overflow-wrap:anywhere}.ds-title{margin:0;font:500 1.5rem/2rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.025em;color:#0c0a09}.ds-values{display:grid;gap:1.25rem;margin:1.5rem 0}.ds-detail{margin:0;color:#57534e;font-size:.9375rem;line-height:1.625}.ds-value{margin:.25rem 0 0;font-weight:500;font-variant-numeric:tabular-nums}.ds-fee{border-top:1px solid rgb(28 25 23/16%);padding-top:1.25rem}.ds-amount{margin:.5rem 0;font:500 1.25rem/1.75rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}@media(min-width:640px){.ds-visit{padding:2rem}}"
+    },
+    {
+      "name": "Photo controls",
+      "kind": "custom",
+      "refersTo": "gallery-control",
+      "description": "First of five views, with previous and next controls and a progress indicator.",
+      "html": "<div class=\"ds-controls\" lang=\"id\"><button class=\"ds-direction\" type=\"button\" aria-label=\"Foto sebelumnya\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 12H5m7 7-7-7 7-7\"/></svg></button><button class=\"ds-direction\" type=\"button\" aria-label=\"Foto berikutnya\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14m-7-7 7 7-7 7\"/></svg></button><span class=\"ds-counter\" aria-hidden=\"true\">01<span class=\"ds-track\"></span>05</span></div>",
+      "css": ".ds-controls{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;color:#292524;font:600 .875rem/1.25rem \"Figtree Variable\",ui-sans-serif,system-ui,sans-serif}.ds-direction{display:grid;place-items:center;box-sizing:border-box;width:2.75rem;height:2.75rem;border-radius:9999px;background:transparent;color:inherit;border:1px solid rgb(168 162 158/60%);padding:0;cursor:pointer;transition:background-color .3s,transform .3s}.ds-direction:hover{background:rgb(var(--color-brand-500,245 158 11));color:#000}.ds-direction:focus-visible{outline:3px solid rgb(var(--color-brand-800,146 64 14));outline-offset:3px}.ds-direction:active{transform:scale(.95)}.ds-counter{display:flex;align-items:center;gap:.75rem;margin-left:.75rem;font-variant-numeric:tabular-nums}.ds-track{width:4rem;height:2px;background:color-mix(in srgb,currentColor 25%,transparent)}.ds-track::before{content:\"\";display:block;width:20%;height:100%;background:rgb(var(--color-brand-600,217 119 6))}@media(prefers-reduced-motion:reduce){.ds-direction{transition:none}.ds-direction:active{transform:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The curve of a smile",
+    "overview": "A portrait sits beside the invitation to book. Its lower left corner curves upward, leaving the face and the words easy to see. A short phrase in Newsreader italic carries the same shape into headings across the public site.\n\nThe pace changes when a visitor starts comparing care. A service row puts the estimated price and duration together. A doctor’s name stays close to the practice hours. During booking, the same details appear again in the visit summary so the visitor can check the choice before continuing.",
+    "keyCharacteristics": [
+      "A curved photographic opening with text on a solid surface.",
+      "Figtree headings with a short italic phrase in chestnut or pale gold.",
+      "Dark lettering on amber for booking and selected options.",
+      "Thin dividers, open lists and one centered photograph in the gallery."
+    ],
+    "rules": [
+      {
+        "name": "The Amber Rule",
+        "body": "Keep text dark on amber in both themes. Use chestnut on light surfaces and pale gold on dark surfaces when the words themselves need emphasis.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do give the opening text its own solid surface and leave the face clear of controls.",
+      "Do keep estimates in IDR and times in WIB next to the choice they describe.",
+      "Do preserve the default 3px keyboard outline with a 3px offset on links and the dedicated rings on form controls.",
+      "Do give gallery users labeled buttons and keyboard controls alongside swipe gestures."
+    ],
+    "donts": [
+      "Don't use illustrative portraits as clinician identities, patient endorsements or evidence of a treatment outcome.",
+      "Don't show a verified visit badge without the verification flag on a published review.",
+      "Don't put a shadow around every directory entry or place the opening text over a changing photo.",
+      "Don't require movement, a swipe or a timed reveal to read details or complete booking."
+    ]
+  }
+}

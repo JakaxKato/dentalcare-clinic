@@ -69,11 +69,11 @@ const Services = () => {
             }
           />
         ) : (
-          <Reveal className="grid gap-x-12 md:grid-cols-2">
-            {filtered.map((service) => (
-              <ServiceCard key={service._id} service={service} />
+          <div className="grid gap-x-9 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((service, index) => (
+              <Reveal layout index={index} key={service._id}><ServiceCard service={service} /></Reveal>
             ))}
-          </Reveal>
+          </div>
         )}
       </section>
     </div>

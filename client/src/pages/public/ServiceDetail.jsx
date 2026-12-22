@@ -33,11 +33,10 @@ const ServiceDetail = () => {
           <EmptyState icon={AlertTriangle} title="Layanan tidak ditemukan" description={error} />
         ) : (
           <Reveal className="grid items-center gap-8 md:grid-cols-2 lg:gap-20">
-            <div className="aspect-[3/2] overflow-hidden rounded-3xl bg-brand-50 md:aspect-[4/5] lg:aspect-square">
+            <div className="aspect-[3/2] overflow-hidden rounded-xl bg-brand-50 md:aspect-square lg:rounded-bl-[36%]">
               <Photo src={service.image} loading="eager" />
             </div>
             <div>
-              <p className="clinic-label">Layanan klinik</p>
               <h1 className="clinic-heading">{service.title}</h1>
               <p className="clinic-copy whitespace-pre-line">{service.description}</p>
               <div className="clinic-rule my-7 space-y-3 border-y py-6">

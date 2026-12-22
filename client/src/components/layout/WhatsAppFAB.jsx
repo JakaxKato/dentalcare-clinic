@@ -2,7 +2,7 @@ import { MessageCircle } from 'lucide-react';
 import { CLINIC } from '../../config/clinic';
 import { useClinic } from '../../context/ClinicContext';
 
-const WhatsAppFAB = () => {
+const WhatsAppFAB = ({ inline = false }) => {
   const { settings } = useClinic();
   const number = (settings.whatsapp || CLINIC.whatsappNumber).replace(/\D/g, '');
   const greeting = encodeURIComponent(
@@ -14,9 +14,13 @@ const WhatsAppFAB = () => {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat WhatsApp"
-      className="fixed bottom-4 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-stone-950 text-brand-200 shadow-lg shadow-brand-900/20 transition duration-300 motion-safe:hover:scale-105 hover:bg-stone-800 sm:bottom-6 sm:right-6 sm:h-14 sm:w-14 dark:ring-1 dark:ring-white/20"
+      className={`flex items-center justify-center rounded-full bg-stone-950 text-brand-200 transition duration-300 hover:bg-stone-800 dark:ring-1 dark:ring-white/20 ${inline
+        ? 'mx-auto mb-8 gap-2 px-5 py-3'
+        : 'fixed bottom-4 right-4 z-30 h-12 w-12 shadow-lg shadow-brand-900/20 motion-safe:hover:scale-105 sm:bottom-6 sm:right-6 sm:h-14 sm:w-14'
+      }`}
     >
-      <MessageCircle className="h-6 w-6 sm:h-7 sm:w-7" />
+      <MessageCircle aria-hidden="true" size={inline ? 19 : 24} />
+      {inline && "Chat WhatsApp"}
     </a>
   );
 };

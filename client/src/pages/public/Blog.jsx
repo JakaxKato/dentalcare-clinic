@@ -60,8 +60,7 @@ const Blog = () => {
       <div className="container-app clinic-content">
         <Reveal className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
           <div>
-            <p className="clinic-label">Edukasi pasien</p>
-            <h1 className="clinic-title mt-5">
+            <h1 className="clinic-title">
               Artikel <em>kesehatan gigi</em>
             </h1>
           </div>
@@ -85,7 +84,7 @@ const Blog = () => {
           />
         ) : (
           <>
-            <ArticleCard article={articles[0]} featured />
+            <Reveal key={articles[0]._id}><ArticleCard article={articles[0]} featured /></Reveal>
             {articles.length > 1 && (
               <Reveal className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:mt-16">
                 {articles.slice(1).map((article) => (

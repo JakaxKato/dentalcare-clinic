@@ -1,3 +1,4 @@
+import Transition from "../../components/common/Transition";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -14,16 +15,16 @@ import { useToast } from "../../context/ToastContext";
 import { dentistService, serviceService, appointmentService } from "../../services";
 import { extractMessage } from "../../services/api";
 import Skeleton from "../../components/common/Skeleton";
-import { PracticeHours, Reveal } from "./ClinicUI";
+import { PracticeHours, Photo } from "./ClinicUI";
 import room from "../../assets/home/perawatan.webp";
 import { bookingReturnState, initialBooking, updateBooking, reconcileTime, formatVisitDate } from "../../utils/booking";
 import { getClinicDateKey, formatPriceRange } from "../../utils/format";
 
 function VisitSummary({ form, dentist, service, confirmedTime }) {
   return (
-    <aside className="clinic-tint min-w-0 overflow-hidden rounded-3xl lg:sticky lg:top-28">
-      <img
-        className="hidden aspect-[2.4] w-full object-cover object-[75%_center] lg:block"
+    <aside className="clinic-tint min-w-0 overflow-hidden rounded-xl lg:sticky lg:top-28 lg:row-span-2">
+      <Photo sizes="420px"
+        className="hidden aspect-[2.4] !h-auto w-full object-cover object-[75%_center] lg:block"
         src={room}
         alt=""
       />
@@ -65,7 +66,7 @@ function SlotPicker({ availability, loading, error, value, onChange, retry }) {
   return (
     <fieldset className="min-w-0">
       <legend className="label">Jam tersedia (WIB)</legend>
-      <div className="clinic-muted" role="status">
+      <Transition key={loading ? "loading" : error ? "error" : "ready"} className="clinic-muted" role="status">
         {loading ? (
           <span className="flex items-center gap-2">
             <Loader2 className="motion-safe:animate-spin" size={16} aria-hidden="true" /> Memeriksa
@@ -90,9 +91,9 @@ function SlotPicker({ availability, loading, error, value, onChange, retry }) {
         ) : (
           <span className="sr-only">{availability.slots.length} pilihan jam tersedia</span>
         )}
-      </div>
+      </Transition>
       {!loading && !!availability?.slots.length && (
-        <div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(4.8rem,1fr))] gap-2">
+        <Transition className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(4.8rem,1fr))] gap-2">
           {availability.slots.map((time) => (
             <label key={time} className="relative cursor-pointer">
               <input
@@ -109,7 +110,7 @@ function SlotPicker({ availability, loading, error, value, onChange, retry }) {
               </span>
             </label>
           ))}
-        </div>
+        </Transition>
       )}
     </fieldset>
   );
@@ -239,7 +240,7 @@ const Appointment = () => {
   if (submitted)
     return (
       <div className="clinic-page">
-        <div className="container-app clinic-section max-w-2xl text-center" role="status">
+        <Transition className="container-app clinic-section max-w-2xl text-center" role="status">
           <CheckCircle2 className="mx-auto mb-5 h-14 w-14 text-brand-600" aria-hidden="true" />
           <h1 className="clinic-heading">
             Permintaan <em>terkirim</em>
@@ -259,20 +260,17 @@ const Appointment = () => {
               Ke beranda
             </Link>
           </div>
-        </div>
+        </Transition>
       </div>
     );
 
   return (
     <div className="clinic-page">
       <div className="container-app clinic-content">
-        <Reveal className="mb-10">
-          <p className="clinic-label">Reservasi online</p>
-          <h1 className="clinic-title mb-4 mt-5">
-            Buat <em>janji</em>
-          </h1>
+        <header className="mb-8">
+          <h1 className="clinic-heading !mt-0 !mb-3">Buat <em>janji</em></h1>
           <p className="clinic-copy">Pilih perawatan dan jadwal kunjungan Anda.</p>
-        </Reveal>
+        </header>
         {loading || authLoading ? (
           <div
             className="grid gap-6 lg:grid-cols-[1.5fr_1fr]"
@@ -295,12 +293,12 @@ const Appointment = () => {
         ) : (
           <form
             onSubmit={submit}
-            className="grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-x-20"
+            className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-x-20"
           >
             <fieldset disabled={submitting} className="min-w-0 space-y-6">
               <h2 className="flex items-center gap-3 text-2xl font-medium tracking-tight">
                 <Stethoscope className="text-brand-700 dark:text-brand-400" aria-hidden="true" />{" "}
-                Perawatan dan dokter
+                1. Perawatan dan dokter
               </h2>
               <Select
                 label="Layanan"
@@ -336,36 +334,42 @@ const Appointment = () => {
                   <PracticeHours profile={selectedDentist.profile} />
                 </p>
               )}
-              <h2 className="clinic-rule flex items-center gap-3 border-t pt-7 text-2xl font-medium tracking-tight">
-                <CalendarDays className="text-brand-700 dark:text-brand-400" aria-hidden="true" />{" "}
-                Jadwal kunjungan
-              </h2>
-              <Input
-                type="date"
-                label="Tanggal"
-                name="appointmentDate"
-                value={appointmentDate}
-                min={getClinicDateKey()}
-                onChange={handleChange}
-                required
-              />
-              <SlotPicker
-                availability={availability}
-                loading={availabilityLoading}
-                error={availabilityError}
-                value={form.appointmentTime}
-                onChange={handleChange}
-                retry={() => setAvailabilityRevision((r) => r + 1)}
-              />
-              {user?.role === "patient" && (
-                <Textarea
-                  name="complaint"
-                  value={form.complaint}
-                  onChange={handleChange}
-                  label="Keluhan atau catatan (opsional)"
-                  rows={3}
-                  placeholder="Ceritakan keluhan Anda kepada dokter"
-                />
+              {selectedService && selectedDentist ? (
+                <Transition className="space-y-5">
+                  <h2 className="clinic-rule flex items-center gap-3 border-t pt-6 text-2xl font-medium tracking-tight">
+                    <CalendarDays className="text-brand-700 dark:text-brand-400" aria-hidden="true" />{" "}
+                    2. Jadwal kunjungan
+                  </h2>
+                  <Input
+                    type="date"
+                    label="Tanggal"
+                    name="appointmentDate"
+                    value={appointmentDate}
+                    min={getClinicDateKey()}
+                    onChange={handleChange}
+                    required
+                  />
+                  <SlotPicker
+                    availability={availability}
+                    loading={availabilityLoading}
+                    error={availabilityError}
+                    value={form.appointmentTime}
+                    onChange={handleChange}
+                    retry={() => setAvailabilityRevision((r) => r + 1)}
+                  />
+                  {user?.role === "patient" && (
+                    <Textarea
+                      name="complaint"
+                      value={form.complaint}
+                      onChange={handleChange}
+                      label="Keluhan atau catatan (opsional)"
+                      rows={3}
+                      placeholder="Ceritakan keluhan Anda kepada dokter"
+                    />
+                  )}
+                </Transition>
+              ) : (
+                <p className="clinic-rule clinic-muted border-t pt-5">Setelah memilih layanan dan dokter, Anda bisa melihat jam yang tersedia.</p>
               )}
             </fieldset>
             <VisitSummary
@@ -375,7 +379,7 @@ const Appointment = () => {
               confirmedTime={validTime}
             />
             <div className="min-w-0 space-y-5 lg:col-start-1">
-              {!user && (
+              {validTime && !user && (
                 <p className="clinic-muted">
                   <Link className="font-medium underline" to="/login" state={authState}>
                     Masuk
@@ -387,6 +391,7 @@ const Appointment = () => {
                   untuk menambahkan catatan dan mengonfirmasi janji.
                 </p>
               )}
+              {validTime && <Transition className="mt-2" role="status">Jadwal dipilih untuk pukul {validTime} WIB.</Transition>}
               {user && user.role !== "patient" ? (
                 <p role="status">Gunakan akun pasien untuk membuat janji.</p>
               ) : (
@@ -395,11 +400,11 @@ const Appointment = () => {
                   disabled={submitting || !selectedDentist || !selectedService || !validTime}
                   className="btn-primary w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-60 dark:!text-black"
                 >
-                  {submitting
+                  <Transition as="span" key={String(submitting)} aria-live="polite">{submitting
                     ? "Mengirim..."
                     : !user
                       ? "Masuk untuk melanjutkan"
-                      : "Konfirmasi janji"}{" "}
+                      : "Konfirmasi janji"}</Transition>
                   <ArrowRight size={18} aria-hidden="true" />
                 </button>
               )}

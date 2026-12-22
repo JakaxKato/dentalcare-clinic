@@ -7,10 +7,10 @@ export default function ArticleCard({ article, featured = false }) {
   return (
     <Link
       to={`/blog/${article.slug}`}
-      className={`group block overflow-hidden ${featured ? "clinic-tint grid rounded-3xl md:grid-cols-2" : ""}`}
+      className={`group block overflow-hidden ${featured ? "grid gap-6 border-y clinic-rule py-8 md:grid-cols-[1.25fr_1fr] md:gap-12" : ""}`}
     >
       <div
-        className={`relative aspect-[16/9] overflow-hidden bg-brand-50 ${featured ? "md:aspect-auto md:min-h-80" : "rounded-2xl"}`}
+        className={`relative aspect-[16/9] overflow-hidden bg-brand-50 ${featured ? "rounded-xl md:aspect-auto md:min-h-80" : "rounded-2xl"}`}
       >
         <Photo
           src={article.coverImage}
@@ -18,7 +18,7 @@ export default function ArticleCard({ article, featured = false }) {
           className="clinic-zoom absolute inset-0"
         />
       </div>
-      <div className={featured ? "self-center p-6 lg:p-12" : "pt-5"}>
+      <div className={featured ? "self-center lg:pr-6" : "pt-5"}>
         <p className="clinic-muted flex flex-wrap items-center gap-x-3 gap-y-1">
           {article.tags?.[0] && (
             <span className="font-semibold capitalize text-brand-900 dark:text-brand-300">

@@ -1,3 +1,5 @@
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { change, transition, timing } from "../../utils/motion";
 import { useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Menu, X } from "lucide-react";
@@ -20,6 +22,7 @@ const Navbar = () => {
   const { user, logout } = useAuth();
   const { settings } = useClinic();
   const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
   const menuButton = useRef(null);
   const navigate = useNavigate();
 
@@ -40,7 +43,7 @@ const Navbar = () => {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-stone-900/5 bg-white/95 backdrop-blur-lg dark:border-white/10 dark:bg-stone-950/95"
+      className="sticky top-0 z-40 border-b border-stone-900/5 bg-white dark:border-white/10 dark:bg-stone-950"
       onKeyDown={(event) => {
         if (open && event.key === "Escape") {
           setOpen(false);
@@ -65,7 +68,7 @@ const Navbar = () => {
               <ToothIcon className="h-6 w-6" strokeWidth={1.9} />
             </div>
           )}
-          <span className="truncate text-xl font-semibold tracking-[-0.045em] text-stone-950 dark:text-stone-50 xl:text-[1.4rem]">
+          <span className="truncate text-xl font-semibold tracking-[-0.04em] text-stone-950 dark:text-stone-50 xl:text-[1.4rem]">
             {brandName}
           </span>
         </Link>
@@ -78,14 +81,18 @@ const Navbar = () => {
               to={l.to}
               end={l.to === "/"}
               className={({ isActive }) =>
-                `relative py-2 text-sm font-medium transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-brand-600 after:transition-transform after:duration-300 xl:text-[15px] ${
+                `relative py-2 text-sm font-medium transition-colors duration-200 hover:text-brand-900 dark:hover:text-brand-300 xl:text-[15px] ${
                   isActive
                     ? "text-stone-950 dark:text-stone-50"
-                    : "text-stone-600 after:scale-x-0 hover:after:scale-x-100 dark:text-stone-300"
+                    : "text-stone-600 dark:text-stone-300"
                 }`
               }
             >
-              {l.label}
+              {({ isActive }) => <>
+                {l.label}
+                {isActive && <motion.span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-brand-600"
+                  layoutId={reduce ? undefined : "public-tab"} transition={transition(reduce, timing.layout)} />}
+              </>}
             </NavLink>
           ))}
         </nav>
@@ -97,7 +104,7 @@ const Navbar = () => {
             <>
               <Link
                 to={dashboardPath}
-                className="text-sm font-medium text-stone-600 hover:text-brand-700 dark:text-stone-300 dark:hover:text-brand-400 transition-colors"
+                className="text-sm font-medium text-stone-600 hover:text-brand-900 dark:text-stone-300 dark:hover:text-brand-400 transition-colors"
               >
                 Dashboard
               </Link>
@@ -105,7 +112,7 @@ const Navbar = () => {
                 onClick={handleLogout}
                 className="btn-ghost text-sm px-4 py-2"
               >
-                Logout
+                Keluar
               </button>
             </>
           ) : (
@@ -142,62 +149,65 @@ const Navbar = () => {
       </div>
 
       {/* Mobile menu */}
-      {open && <nav
-        aria-label="Navigasi seluler"
-        id="public-menu"
-        className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] animate-fade-in overflow-y-auto border-t border-stone-100 bg-white shadow-lg lg:hidden dark:border-stone-800 dark:bg-stone-950"
-      >
-        <div className="container-app py-3 flex flex-col gap-0.5">
-          {links.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.to === "/"}
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                `rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "text-brand-900 bg-brand-50 font-semibold dark:text-brand-400 dark:bg-brand-900/30"
-                    : "text-stone-600 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
-                }`
-              }
-            >
-              {l.label}
-            </NavLink>
-          ))}
-          <div className="pt-2 mt-2 border-t border-stone-100 dark:border-stone-800 flex flex-col gap-2">
-            <ThemeToggle className="w-full" />
-            {user ? (
-              <>
+      <AnimatePresence>
+        {open && <motion.nav
+          variants={change} initial={reduce ? false : "start"} animate="end" exit={reduce ? undefined : "exit"} transition={transition(reduce)}
+          aria-label="Navigasi seluler"
+          id="public-menu"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-stone-100 bg-white shadow-lg lg:hidden dark:border-stone-800 dark:bg-stone-950"
+        >
+          <div className="container-app py-3 flex flex-col gap-0.5">
+            {links.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.to === "/"}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  `rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "text-brand-900 bg-brand-50 font-semibold dark:text-brand-400 dark:bg-brand-900/30"
+                      : "text-stone-600 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
+                  }`
+                }
+              >
+                {l.label}
+              </NavLink>
+            ))}
+            <div className="pt-2 mt-2 border-t border-stone-100 dark:border-stone-800 flex flex-col gap-2">
+              <ThemeToggle className="w-full" />
+              {user ? (
+                <>
+                  <Link
+                    onClick={() => setOpen(false)}
+                    to={dashboardPath}
+                    className="btn-secondary text-sm"
+                  >
+                    Dashboard
+                  </Link>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      handleLogout();
+                    }}
+                    className="btn-ghost text-sm"
+                  >
+                    Keluar
+                  </button>
+                </>
+              ) : (
                 <Link
                   onClick={() => setOpen(false)}
-                  to={dashboardPath}
+                  to="/login"
                   className="btn-secondary text-sm"
                 >
-                  Dashboard
+                  Masuk
                 </Link>
-                <button
-                  onClick={() => {
-                    setOpen(false);
-                    handleLogout();
-                  }}
-                  className="btn-ghost text-sm"
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
-              <Link
-                onClick={() => setOpen(false)}
-                to="/login"
-                className="btn-secondary text-sm"
-              >
-                Masuk
-              </Link>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      </nav>}
+        </motion.nav>}
+      </AnimatePresence>
     </header>
   );
 };

@@ -1,31 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { timing, transition } from "../../utils/motion";
+import { photoSet, photoSource, profilePhoto } from "../../utils/photography";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CalendarDays, Search } from "lucide-react";
 import treatment from "../../assets/home/perawatan.webp";
 import "@fontsource/newsreader/latin-400-italic.css";
 import "./Clinic.css";
 
-export function Reveal({ children, className = "" }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (
-      !window.IntersectionObserver ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("clinic-visible");
-        observer.disconnect();
-      }
-    });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
+export function Reveal({ children, className = "", index = 0, layout = false }) {
+  const reduce = useReducedMotion();
   return (
-    <div ref={ref} className={className}>
+    <motion.div
+      layout={layout && !reduce ? "position" : false}
+      className={className}
+      initial={false}
+      whileInView={reduce ? undefined : { opacity: [0.64, 1], y: [10, 0] }}
+      viewport={{ once: true, margin: "0px 0px 24px 0px" }}
+      transition={{ ...transition(reduce, timing.layout, Math.min(index, 4) * 0.045), layout: transition(reduce) }}
+    >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
@@ -40,20 +35,23 @@ export function BookingLink({ to = "/appointment", children = "Buat Janji", clas
   );
 }
 
-export function PageHero({ image, label, title, children, action, className = "" }) {
+export function PageHero({ image, label, title, children, action }) {
+  const reduce = useReducedMotion();
   return (
-    <header className={`clinic-banner ${className}`}>
-      <img src={image} alt="" className="clinic-banner-image" />
-      <div className="container-app relative w-full">
-        <div className="clinic-banner-copy">
-          <p className="clinic-label">{label}</p>
-          <h1 className="clinic-title">{title}</h1>
-          <p className="max-w-md text-pretty leading-relaxed text-white/90 lg:text-lg">
-            {children}
-          </p>
+    <header className="clinic-tint">
+      <div className="container-app clinic-banner">
+        <div className="py-8 md:py-14">
+          <h1 className="clinic-title mb-5">{title}</h1>
+          <p className="clinic-copy max-w-lg">{children}</p>
           {action && <div className="mt-7 flex flex-wrap items-center gap-6">{action}</div>}
         </div>
+        <div className="clinic-window">
+          <motion.img alt="" src={image} srcSet={photoSet(image)} sizes="(min-width: 768px) 46vw, 100vw"
+            className="h-full w-full object-cover" initial={reduce ? false : { scale: 1.055 }}
+            animate={{ scale: 1 }} transition={transition(reduce, timing.portrait)} />
+        </div>
       </div>
+      <span className="sr-only">{label}</span>
     </header>
   );
 }
@@ -87,15 +85,19 @@ export function BackLink({ to, children }) {
   );
 }
 
-export function Photo({ src, alt = "", className = "", loading = "lazy" }) {
+export function Photo({ src, alt = "", className = "", loading = "lazy", sizes = "(min-width: 768px) 48vw, 100vw" }) {
+  const source = photoSource(src) || treatment;
   return (
     <img
-      src={src || treatment}
+      src={source}
+      srcSet={photoSet(source)}
+      sizes={sizes}
       alt={alt}
       className={`h-full w-full object-cover ${className}`}
       loading={loading}
       onError={({ currentTarget }) => {
         if (currentTarget.getAttribute("src") !== treatment) {
+          currentTarget.removeAttribute("srcset");
           currentTarget.alt = "";
           currentTarget.src = treatment;
         }
@@ -110,9 +112,9 @@ export function DentistAvatar({ user, className = "h-16 w-16 sm:h-20 sm:w-20" })
     <div
       className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-brand-100 font-medium text-brand-900 ${className}`}
     >
-      {user.avatar && !failed ? (
+      {profilePhoto(user.avatar) && !failed ? (
         <img
-          className="h-full w-full object-cover"
+          className="clinic-zoom h-full w-full object-cover"
           src={user.avatar}
           alt=""
           loading="lazy"
@@ -120,7 +122,7 @@ export function DentistAvatar({ user, className = "h-16 w-16 sm:h-20 sm:w-20" })
         />
       ) : (
         <span aria-hidden="true" className="text-2xl">
-          {user.name?.replace(/^drg\.\s*/i, "").slice(0, 1)}
+          {user.name?.replace(/^drg\.\s*/i, "").trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("")}
         </span>
       )}
     </div>
@@ -132,5 +134,6 @@ export function PracticeHours({ profile }) {
   const schedule = profile?.availableDays?.map((day) => days[day] || day).join(", ");
   const { start, end } = profile?.workingHours || {};
   const time = start && end && `${start} – ${end} WIB`;
-  return [schedule, time].filter(Boolean).join(" · ") || "Hubungi klinik untuk jadwal praktik.";
+  if (!time) return schedule || "Hubungi klinik untuk jadwal praktik.";
+  return <>{schedule && <>{schedule} · </>}<span className="whitespace-nowrap">{time}</span></>;
 }

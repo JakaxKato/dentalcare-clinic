@@ -11,6 +11,7 @@
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource/newsreader": "^5.3.1",
     "@fullcalendar/core": "^6.1.20",
     "@fullcalendar/daygrid": "^6.1.20",
@@ -20,11 +21,11 @@
     "@hookform/resolvers": "^5.4.0",
     "axios": "^1.17.0",
     "lucide-react": "^1.17.0",
+    "motion": "^15.0.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.78.0",
     "react-router-dom": "^6.30.4",
-    "swiper": "^12.2.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

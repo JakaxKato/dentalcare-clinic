@@ -1,3 +1,4 @@
+import Transition from './Transition';
 import { forwardRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -35,7 +36,7 @@ export const Input = forwardRef(function Input(
         )}
       </div>
       {hint && !error && <p id={`${inputId}-hint`} className="text-xs text-stone-500 mt-1">{hint}</p>}
-      {error && <p id={`${inputId}-error`} className="text-xs text-rose-700 dark:text-rose-300 mt-1">{error}</p>}
+      {error && <Transition as="p" role="alert" id={`${inputId}-error`} className="text-xs text-rose-700 dark:text-rose-300 mt-1">{error}</Transition>}
     </div>
   );
 });
@@ -54,12 +55,12 @@ export const Textarea = forwardRef(function Textarea(
         ref={ref}
         rows={rows}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${inputId}-error` : undefined}
+        aria-describedby={error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
         className={`input resize-y ${error ? 'border-rose-400 focus:ring-rose-200' : ''}`}
         {...props}
       />
-      {hint && !error && <p className="text-xs text-stone-500 mt-1">{hint}</p>}
-      {error && <p id={`${inputId}-error`} className="text-xs text-rose-600 mt-1">{error}</p>}
+      {hint && !error && <p id={`${inputId}-hint`} className="text-xs text-stone-500 mt-1">{hint}</p>}
+      {error && <Transition as="p" role="alert" id={`${inputId}-error`} className="text-xs text-rose-700 dark:text-rose-300 mt-1">{error}</Transition>}
     </div>
   );
 });
@@ -77,12 +78,13 @@ export const Select = forwardRef(function Select(
         name={name}
         ref={ref}
         aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${inputId}-error` : undefined}
         className={`input ${error ? 'border-rose-400 focus:ring-rose-200' : ''}`}
         {...props}
       >
         {children}
       </select>
-      {error && <p className="text-xs text-rose-600 mt-1">{error}</p>}
+      {error && <Transition as="p" role="alert" id={`${inputId}-error`} className="text-xs text-rose-700 dark:text-rose-300 mt-1">{error}</Transition>}
     </div>
   );
 });
